@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a">
+<title>OWL FACTORY 제작 도구</title>
+<meta name="description" content="OWL FACTORY 통합 제작 도구 - STL 분할 / 몰드 생성 / 도료 제조 / 도료 DB">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OWL 도구">
+<meta name="format-detection" content="telephone=no">
+
+<!-- 3D / 라이브러리 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<!-- ZIP (폴더 저장 미지원 브라우저 대체용) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+  :root{
+    --bg:#0a0e1a;          /* 전체 배경 (딥 네이비 블랙) */
+    --panel:#111726;       /* 패널 */
+    --panel-2:#0d1322;     /* 패널 진한 */
+    --line:#1e2a44;        /* 테두리 */
+    --line-soft:#182238;
+    --text:#e8eef9;
+    --muted:#7f8db0;
+    --muted-2:#5a6a8c;
+    --blue:#3b82f6;        /* 메인 블루 */
+    --blue-strong:#2563eb;
+    --blue-soft:#1d4ed8;
+    --blue-glow:rgba(59,130,246,.25);
+    --danger:#ef4444;
+    --danger-bg:#2a1015;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;}
+  #owl-app{max-width:1000px;margin:0 auto;padding:20px;}
+
+  /* ── 헤더/로고 ── */
+  .app-header{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding:0 4px;}
+  .app-logo{font-size:20px;font-weight:900;letter-spacing:.5px;}
+  .app-logo .owl{color:#fff;}
+  .app-logo .fac{color:var(--blue);}
+  .app-sub{font-size:11px;color:var(--muted);margin-left:auto;text-transform:uppercase;letter-spacing:1px;}
+
+  /* ── 상단 탭 ── */
+  .tabs{display:flex;gap:8px;background:var(--panel);padding:8px;border-radius:14px;
+    border:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap;}
+  .tab-btn{flex:1;min-width:120px;padding:12px 10px;background:var(--panel-2);color:var(--muted);
+    border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;
+    transition:all .18s ease;display:flex;align-items:center;justify-content:center;gap:7px;}
+  .tab-btn:hover{color:var(--text);border-color:#2b3d64;}
+  .tab-btn.active{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;border-color:transparent;
+    box-shadow:0 4px 16px var(--blue-glow);}
+  .tab-ico{font-size:15px;}
+
+  /* ── 패널 공통 ── */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;}
+  .panel-title{font-size:13px;font-weight:800;color:var(--text);margin:0 0 4px;}
+  .panel-desc{font-size:12px;color:var(--muted);margin:0 0 16px;line-height:1.6;}
+
+  /* ── 드롭존 ── */
+  #drop-zone{border:2px dashed #2b3d64;border-radius:16px;padding:46px 20px;text-align:center;cursor:pointer;
+    background:var(--panel-2);transition:all .25s ease;}
+  #drop-zone:hover{border-color:var(--blue);background:#0f1730;}
+  #drop-zone.dragover{border-color:var(--blue);background:#10203f;transform:scale(1.005);box-shadow:0 0 0 4px var(--blue-glow) inset;}
+  .dz-title{font-size:1.05em;color:var(--text);margin-bottom:6px;font-weight:700;}
+  .dz-sub{font-size:.85em;color:var(--muted);}
+
+  /* ── 상태바 ── */
+  #split-status{margin-top:12px;font-size:12px;color:var(--muted);min-height:16px;}
+
+  /* ── 파일 묶음 박스 ── */
+  .group-box{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+  .group-head{display:flex;align-items:center;gap:10px;padding:13px 16px;background:#0f1730;border-bottom:1px solid var(--line);}
+  .group-head .gname{font-weight:800;font-size:13px;color:#fff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .group-head .gcount{font-size:11px;color:var(--blue);background:#0d1f3d;border:1px solid #1e3a66;
+    padding:3px 9px;border-radius:20px;font-weight:700;white-space:nowrap;}
+  .group-head .gdel{background:var(--danger-bg);border:1px solid #5a2026;color:#ff7b7b;border-radius:7px;
+    padding:5px 10px;font-size:11px;cursor:pointer;}
+  .group-body{padding:12px 14px;display:flex;flex-direction:column;gap:8px;}
+
+  /* ── 덩어리(파트) 행 ── */
+  .part-row{display:grid;grid-template-columns:30px 1fr auto auto;gap:12px;align-items:center;
+    background:#0b1222;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;transition:all .15s;}
+  .part-row:hover{border-color:#2b3d64;}
+  .part-row.active{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-glow);}
+  .part-chk{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;}
+  .part-name{font-size:13px;color:var(--text);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .part-name .vtag{font-size:10px;color:var(--blue);margin-left:6px;font-weight:600;}
+  .part-meta{font-size:11px;color:var(--muted);white-space:nowrap;}
+  .part-view-btn{background:#13213f;border:1px solid #27406e;color:#9dc2ff;border-radius:7px;
+    padding:5px 11px;font-size:11px;cursor:pointer;white-space:nowrap;}
+  .part-view-btn:hover{background:#17284d;}
+
+  /* ── 3D 뷰어 ── */
+  #viewer-box{display:none;width:100%;height:440px;background:#060a14;border:1px solid var(--line);
+    border-radius:16px;margin:18px 0;position:relative;overflow:hidden;}
+  #viewer-container{width:100%;height:100%;}
+  #viewer-label{position:absolute;top:14px;left:18px;font-size:12px;color:#9dc2ff;margin:0;pointer-events:none;
+    background:rgba(10,14,26,.7);padding:5px 10px;border-radius:7px;}
+  .viewer-hint{position:absolute;bottom:12px;right:16px;font-size:10px;color:var(--muted);margin:0;pointer-events:none;}
+
+  /* ── 하단 액션바 ── */
+  .action-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .action-info{flex:1;font-size:12px;color:var(--muted);min-width:140px;}
+  .action-info b{color:var(--blue);}
+  .btn{padding:14px 20px;border-radius:12px;cursor:pointer;font-weight:800;font-size:14px;border:none;transition:all .18s;}
+  .btn-primary{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;box-shadow:0 4px 16px var(--blue-glow);}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;filter:none;box-shadow:none;}
+  .btn-ghost{background:var(--panel-2);color:var(--muted);border:1px solid var(--line);}
+  .btn-ghost:hover{color:var(--text);border-color:#2b3d64;}
+
+  /* ── 준비중 플레이스홀더 ── */
+  .soon{text-align:center;padding:60px 20px;color:var(--muted);}
+  .soon .big{font-size:40px;margin-bottom:14px;opacity:.5;}
+  .soon .t{font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;}
+  .soon .d{font-size:12px;line-height:1.7;}
+
+  canvas{display:block !important;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div id="owl-app">
+
+  <div class="app-header">
+    <div class="app-logo"><span class="owl">OWL</span> <span class="fac">FACTORY</span></div>
+    <div class="app-sub">제작 통합 도구</div>
+  </div>
+
+  <!-- 상단 탭 -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="split"><span class="tab-ico">✂️</span>STL 분할</button>
+    <button class="tab-btn" data-tab="mold"><span class="tab-ico">🧊</span>몰드 생성</button>
+    <button class="tab-btn" data-tab="paint"><span class="tab-ico">🎨</span>도료 제조</button>
+    <button class="tab-btn" data-tab="db"><span class="tab-ico">📚</span>도료 DB</button>
+  </div>
+
+  <!-- ===== 탭 1 : STL 분할 ===== -->
+  <section id="tab-split">
+    <div class="panel">
+      <p class="panel-title">STL 덩어리 분할</p>
+      <p class="panel-desc">여러 형상이 하나로 묶인 STL을 올리면, 서로 떨어진 덩어리를 자동으로 찾아 각각의 STL로 나눠 저장합니다. 체크된 덩어리만 저장됩니다.</p>
+      <div id="drop-zone">
+        <div class="dz-title">STL 파일 업로드</div>
+        <div class="dz-sub">파일을 드래그하거나 클릭하세요 · 여러 개 동시 가능</div>
+        <input type="file" id="file-input" accept=".stl" multiple class="hidden">
+      </div>
+      <div id="split-status"></div>
+    </div>
+
+    <!-- 3D 뷰어 -->
+    <div id="viewer-box">
+      <div id="viewer-container"></div>
+      <p id="viewer-label">덩어리를 선택하세요</p>
+      <p class="viewer-hint">좌클릭/한 손가락: 회전 · 스크롤/두 손가락: 확대·축소</p>
+    </div>
+
+    <!-- 파일 묶음 목록 -->
+    <div id="groups"></div>
+
+    <!-- 하단 액션바 -->
+    <div class="panel hidden" id="action-panel">
+      <div class="action-bar">
+        <div class="action-info">저장 대상 <b id="sel-count">0</b>개 / 전체 <span id="all-count">0</span>개</div>
+        <button class="btn btn-ghost" id="toggle-all-btn">전체 선택/해제</button>
+        <button class="btn btn-primary" id="download-btn">체크된 STL 저장</button>
+      </div>
+      <p class="panel-desc" style="margin:14px 0 0;">저장 시 폴더를 직접 지정할 수 있습니다. (Chrome·Edge 권장 / 그 외 브라우저는 ZIP으로 저장)</p>
+    </div>
+  </section>
+
+  <!-- ===== 탭 2 : 몰드 생성 (준비중) ===== -->
+  <section id="tab-mold" class="hidden">
+    <div class="panel"><div class="soon">
+      <div class="big">🧊</div>
+      <div class="t">몰드 틀 STL 생성기</div>
+      <div class="d">이미 작업 중인 파일을 이 탭에 통합할 예정입니다.<br>통합 틀이 준비되면 기존 기능을 이곳으로 옮겨 연결합니다.</div>
+    </div></div>
+  </section>
+
+  <!-- ===== 탭 3 : 도료 제조 (준비중) ===== -->
+  <section id="tab-paint" class="hidden">
+    <div class="panel"><div class="soon">
+      <div class="big">🎨</div>
+      <div class="t">색상 도료 제조기</div>
+      <div class="d">이미 작업 중인 파일을 이 탭에 통합할 예정입니다.<br>도료 DB(탭 4)의 색상 정보를 불러와 배합을 계산하도록 연결합니다.</div>
+    </div></div>
+  </section>
+
+  <!-- ===== 탭 4 : 도료 DB (준비중) ===== -->
+  <section id="tab-db" class="hidden">
+    <div class="panel"><div class="soon">
+      <div class="big">📚</div>
+      <div class="t">색상 도료 데이터베이스</div>
+      <div class="d">도료 제조기(탭 3)에서 사용할 색상 정보를 저장·관리하는 공간입니다.<br>통합 틀이 준비되면 기존 데이터를 이곳으로 옮겨 연결합니다.</div>
+    </div></div>
+  </section>
+
+</div>
+
+<script src="./split.js"></script>
+<script>
+  // ── 탭 전환 ──
+  (function(){
+    const btns = document.querySelectorAll('.tab-btn');
+    const sections = {
+      split: document.getElementById('tab-split'),
+      mold:  document.getElementById('tab-mold'),
+      paint: document.getElementById('tab-paint'),
+      db:    document.getElementById('tab-db'),
+    };
+    btns.forEach(b=>{
+      b.onclick=()=>{
+        btns.forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        Object.values(sections).forEach(s=>s.classList.add('hidden'));
+        sections[b.dataset.tab].classList.remove('hidden');
+      };
+    });
+  })();
+</script>
+</body>
+</html>

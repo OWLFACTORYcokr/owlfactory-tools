@@ -1,0 +1,12 @@
+{
+  "name": "OWL FACTORY 제작 도구",
+  "short_name": "OWL 도구",
+  "description": "STL 분할 / 몰드 생성 / 도료 제조 / 도료 DB 통합 도구",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0a0e1a",
+  "orientation": "any",
+  "icons": []
+}
