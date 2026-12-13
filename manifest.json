@@ -2,14 +2,14 @@
   "name": "OWL FACTORY 제작 도구",
   "short_name": "OWL 도구",
   "description": "STL 분할 / 몰드 생성 / 도료 제조 / 도료 DB 통합 도구",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/owlfactory-tools/index.html",
+  "scope": "/owlfactory-tools/",
   "display": "standalone",
   "background_color": "#0a0e1a",
   "theme_color": "#0a0e1a",
   "orientation": "any",
   "icons": [
-    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/owlfactory-tools/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/owlfactory-tools/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }

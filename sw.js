@@ -2,16 +2,16 @@
    설치(PWA) 요건 충족 + 오프라인 캐시.
    파일을 수정해 올릴 때는 아래 CACHE 버전 숫자만 올리면
    사용자 기기에서 새 버전을 자동으로 받습니다. (예: v1 -> v2) */
-const CACHE = 'owl-tools-v1';
+const CACHE = 'owl-tools-v2';
 
 // 앱 핵심 파일 (오프라인에서도 열리도록 미리 저장)
 const CORE = [
-  './',
-  './index.html',
-  './split.js',
-  './manifest.json',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
+  '/owlfactory-tools/',
+  '/owlfactory-tools/index.html',
+  '/owlfactory-tools/split.js',
+  '/owlfactory-tools/manifest.json',
+  '/owlfactory-tools/assets/icon-192.png',
+  '/owlfactory-tools/assets/icon-512.png',
 ];
 
 // 설치: 핵심 파일 캐시
@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).catch(() => caches.match('./index.html'))
+      fetch(req).catch(() => caches.match('/owlfactory-tools/index.html'))
     );
     return;
   }
