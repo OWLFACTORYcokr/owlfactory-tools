@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a">
+<title>OWL FACTORY 도료 DB 관리</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --panel:#111726; --panel-2:#0d1322;
+    --line:#1e2a44; --line-soft:#182238;
+    --text:#e8eef9; --muted:#7f8db0;
+    --blue:#3b82f6; --blue-soft:#1d4ed8; --blue-glow:rgba(59,130,246,.25);
+    --danger:#ef4444; --danger-bg:#2a1015; --ok:#34d399;
+    --new:#f5b342; --new-bg:#2d2410;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--text);
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Malgun Gothic',sans-serif;line-height:1.5;}
+  .wrap{max-width:820px;margin:0 auto;padding:20px 16px 90px;}
+
+  .app-header{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding:0 4px;}
+  .app-logo{font-size:20px;font-weight:900;letter-spacing:.5px;}
+  .app-logo .owl{color:#fff;} .app-logo .fac{color:var(--blue);}
+  .app-sub{font-size:11px;color:var(--muted);margin-left:auto;text-transform:uppercase;letter-spacing:1px;}
+
+  .tabs{display:flex;gap:8px;background:var(--panel);padding:8px;border-radius:14px;border:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap;}
+  .tab-btn{flex:1;min-width:110px;padding:12px 10px;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:7px;font-family:inherit;}
+  .tab-btn:hover{color:var(--text);border-color:#2b3d64;}
+  .tab-btn.active{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;border-color:transparent;box-shadow:0 4px 16px var(--blue-glow);}
+  .tab-ico{font-size:15px;}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;}
+  .panel-title{font-size:14px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .panel-desc{font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.6;}
+
+  input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);color:var(--text);font-size:14px;font-family:inherit;}
+  select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);color:var(--text);font-size:14px;font-family:inherit;cursor:pointer;}
+  select option{background:var(--panel);color:var(--text);}
+  input[type=color]{width:100%;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);padding:4px;cursor:pointer;}
+
+  .btn{font-family:inherit;cursor:pointer;border:none;border-radius:11px;padding:12px 18px;font-size:14px;font-weight:800;transition:.15s;color:#fff;}
+  .btn-primary{background:linear-gradient(180deg,var(--blue),var(--blue-soft));box-shadow:0 4px 16px var(--blue-glow);}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-ghost{background:var(--panel-2);color:var(--muted);border:1px solid var(--line);}
+  .btn-ghost:hover{color:var(--text);border-color:#2b3d64;}
+  .btn-sm{padding:8px 14px;font-size:12px;border-radius:9px;}
+
+  .conn-row{display:flex;gap:10px;}
+  .conn-row .btn{flex:1;}
+  .db-status{font-size:12px;color:var(--muted);margin-top:12px;}
+  .db-status b{color:var(--blue);} .db-status.err b{color:var(--danger);}
+
+  /* 등록 도료 리스트 (가벼운 줄글) */
+  .listbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  .listbar .search{flex:1;min-width:150px;}
+  .listbar .count{font-size:12px;color:var(--muted);white-space:nowrap;}
+  .listbar .count b{color:var(--blue);}
+  .dblist{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;}
+  .ditem{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;border:1px solid var(--line-soft);
+    background:var(--panel-2);cursor:pointer;transition:.12s;}
+  .ditem:hover{border-color:var(--blue);background:#101c33;}
+  .ditem.queued{opacity:.5;}
+  .ditem .sw{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);flex-shrink:0;}
+  .ditem .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
+  .ditem .br{font-size:11px;color:var(--muted);white-space:nowrap;}
+  .ditem .tg{font-size:9px;padding:2px 7px;border-radius:12px;white-space:nowrap;font-weight:700;}
+  .tg.lacquer{background:#2a1a3d;color:#c89bff;} .tg.acrylic{background:#0d2a1f;color:#6ee7b7;} .tg.enamel{background:#2d1f0d;color:#f5c378;}
+  .empty{text-align:center;padding:26px 10px;color:var(--muted);font-size:13px;}
+
+  /* 작업란 (여러 줄: 수정/신규 쌓임) */
+  .work-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .work-head .t{font-size:14px;font-weight:800;flex:1;}
+  .work-head .c{font-size:11px;color:var(--muted);}
+  .wrow{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel-2);}
+  .wrow.edit{border-left:3px solid var(--blue);}
+  .wrow.new{border-left:3px solid var(--new);}
+  .wrow-top{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .badge{font-size:10px;font-weight:800;padding:3px 9px;border-radius:12px;letter-spacing:.03em;}
+  .badge.edit{background:#0d1f3d;color:#9dc2ff;border:1px solid #1e3a66;}
+  .badge.new{background:var(--new-bg);color:var(--new);border:1px solid #5a4020;}
+  .wrow-top .orig{font-size:11px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .wrow-top .rm{background:var(--danger-bg);border:1px solid #5a2026;color:#ff7b7b;border-radius:7px;padding:5px 11px;font-size:11px;cursor:pointer;}
+  .wgrid{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;}
+  .wgrid .full{grid-column:1/-1;}
+  .wgrid label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;letter-spacing:.04em;}
+  .wgrid .colorwrap{display:flex;gap:8px;align-items:center;}
+  .wgrid .colorwrap input[type=color]{width:50px;flex-shrink:0;}
+  .wgrid .colorwrap input[type=text]{font-family:monospace;}
+  @media(max-width:560px){.wgrid{grid-template-columns:1fr;}}
+
+  .work-empty{text-align:center;padding:24px 10px;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:12px;}
+
+  .export-note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:12px;}
+  .export-note b{color:var(--text);}
+  .pending-dot{display:inline-block;background:var(--new);color:#000;font-size:10px;font-weight:800;padding:1px 7px;border-radius:10px;margin-left:6px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="app-header">
+    <div class="app-logo"><span class="owl">OWL</span> <span class="fac">FACTORY</span></div>
+    <div class="app-sub">도료 DB 관리</div>
+  </div>
+
+  <!-- 상단 탭 -->
+  <div class="tabs">
+    <button class="tab-btn" onclick="location.href='./index.html'"><span class="tab-ico">✂️</span>STL 분할</button>
+    <button class="tab-btn" data-soon="몰드 생성"><span class="tab-ico">🧊</span>몰드 생성</button>
+    <button class="tab-btn" onclick="location.href='./paint-mixer.html'"><span class="tab-ico">🎨</span>도료 제조</button>
+    <button class="tab-btn active"><span class="tab-ico">📚</span>도료 DB</button>
+  </div>
+
+  <!-- DB 연결 -->
+  <div class="panel">
+    <div class="panel-title">DB 연결</div>
+    <div class="conn-row">
+      <button class="btn btn-ghost" id="reloadBtn">재시도</button>
+      <button class="btn btn-ghost" id="uploadBtn">파일 업로드</button>
+      <input type="file" id="fileInput" accept=".json" style="display:none;">
+    </div>
+    <div class="db-status" id="dbStatus">불러오는 중…</div>
+  </div>
+
+  <!-- 등록된 도료 리스트 -->
+  <div class="panel">
+    <div class="panel-title">등록된 도료</div>
+    <p class="panel-desc">수정할 도료를 클릭하면 아래 작업란에 올라옵니다. 여러 개를 쌓아 한 번에 작업하세요.</p>
+    <div class="listbar">
+      <input type="text" class="search" id="searchInput" placeholder="브랜드·제품명 검색…">
+      <span class="count">전체 <b id="totalCount">0</b>종</span>
+    </div>
+    <div class="dblist" id="dblist"></div>
+  </div>
+
+  <!-- 작업란 -->
+  <div class="panel">
+    <div class="work-head">
+      <div class="t">작업란<span class="pending-dot" id="pendingDot" style="display:none;">0</span></div>
+      <button class="btn btn-primary btn-sm" id="addNewBtn">+ 새 도료 추가</button>
+    </div>
+    <p class="panel-desc"><span style="color:#9dc2ff">■ 수정</span> = 기존 도료를 바꿈 · <span style="color:#f5b342">■ 신규</span> = 새로 추가. 모두 입력한 뒤 맨 아래에서 한 번에 내려받으세요.</p>
+    <div id="worklist"></div>
+  </div>
+
+  <!-- 내보내기 -->
+  <div class="panel">
+    <div class="panel-title">paints.json 내려받기 (한 번에 저장)</div>
+    <button class="btn btn-primary" id="exportBtn" style="width:100%;">작업 반영한 paints.json 내려받기</button>
+    <p class="export-note">작업란의 <b>수정·신규가 모두 반영된 완성본</b> 하나가 내려받아집니다. 깃허브 저장소 → <b>paints.json</b> → Upload files로 교체 → Commit 하면 전체 사용자에게 반영됩니다. (중간중간 올릴 필요 없이 마지막에 한 번만)</p>
+  </div>
+
+</div>
+
+<script>
+/* 준비중 탭 안내 */
+document.querySelectorAll('.tab-btn[data-soon]').forEach(b=>{
+  b.onclick = () => alert(`${b.dataset.soon} 기능은 준비 중입니다.`);
+});
+
+const $=id=>document.getElementById(id);
+function escapeHtml(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+const TYPE_OPTS=[['lacquer','락카'],['acrylic','수성(아크릴)'],['enamel','에나멜']];
+const TYPE_LABEL={lacquer:'락카',acrylic:'수성(아크릴)',enamel:'에나멜'};
+const BRAND_OPTS=['타미야','Mr.Hobby','피니셔스','모모델링','바예호','AK','군제'];
+
+/* DB = 깃허브에서 불러온 원본 (불변 기준). 각 항목에 고유 _id */
+let DB=[];
+let dbIdc=0;
+/* WORK = 작업란 항목. {wid, mode:'edit'|'new', srcId(수정일때 원본 _id), brand,name,type,hex} */
+let WORK=[];
+let widc=0;
+
+/* ── 불러오기 ── */
+async function loadFromGithub(){
+  const s=$('dbStatus'); s.className='db-status'; s.textContent='불러오는 중…';
+  try{
+    const res=await fetch('./paints.json',{cache:'no-store'});
+    if(!res.ok) throw 0;
+    const data=await res.json();
+    DB=(data.paints||[]).map(p=>({_id:dbIdc++,type:p.type||'acrylic',brand:p.brand||'',name:p.name||'',hex:p.hex||'#808080'}));
+    s.innerHTML=`깃허브 DB 연결됨 · <b>${DB.length}종</b>`;
+    renderList();
+  }catch(e){
+    s.className='db-status err';
+    s.innerHTML='깃허브 paints.json을 불러오지 못했습니다. 파일 업로드로 불러오거나 새로 추가하세요.';
+    DB=[]; renderList();
+  }
+}
+function loadFromFile(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      DB=(data.paints||[]).map(p=>({_id:dbIdc++,type:p.type||'acrylic',brand:p.brand||'',name:p.name||'',hex:p.hex||'#808080'}));
+      $('dbStatus').className='db-status';
+      $('dbStatus').innerHTML=`파일에서 불러옴 · <b>${DB.length}종</b> (${escapeHtml(file.name)})`;
+      renderList();
+    }catch(err){ alert('JSON 파일을 읽지 못했습니다. 형식을 확인하세요.'); }
+  };
+  reader.readAsText(file);
+}
+$('reloadBtn').onclick=()=>{
+  if(WORK.length && !confirm('작업란의 내용이 사라집니다. 다시 불러올까요?')) return;
+  WORK=[]; renderWork(); loadFromGithub();
+};
+$('uploadBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{ if(e.target.files[0]){ WORK=[]; renderWork(); loadFromFile(e.target.files[0]); } e.target.value=''; };
+
+/* ── 등록 도료 리스트 (클릭 → 작업란에 수정으로 추가) ── */
+function renderList(){
+  const q=$('searchInput').value.trim().toLowerCase();
+  const box=$('dblist');
+  $('totalCount').textContent=DB.length;
+  const filtered=DB.filter(p=>!q || (p.brand+' '+p.name).toLowerCase().includes(q));
+  if(DB.length===0){ box.innerHTML='<div class="empty">등록된 도료가 없습니다. "+ 새 도료 추가" 또는 파일 업로드로 시작하세요.</div>'; return; }
+  if(filtered.length===0){ box.innerHTML='<div class="empty">검색 결과가 없습니다.</div>'; return; }
+
+  box.innerHTML=filtered.map(p=>{
+    const queued=WORK.some(w=>w.mode==='edit'&&w.srcId===p._id);
+    return `<div class="ditem ${queued?'queued':''}" data-id="${p._id}">
+      <div class="sw" style="background:${escapeHtml(p.hex)}"></div>
+      <div class="nm">${escapeHtml(p.name||'(이름없음)')}</div>
+      <div class="br">${escapeHtml(p.brand||'-')} · ${escapeHtml(p.hex)}</div>
+      <span class="tg ${p.type}">${escapeHtml(TYPE_LABEL[p.type]||p.type)}</span>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('.ditem').forEach(el=>{
+    el.onclick=()=>{
+      const id=+el.dataset.id;
+      if(WORK.some(w=>w.mode==='edit'&&w.srcId===id)){ alert('이미 작업란에 올라와 있습니다.'); return; }
+      const p=DB.find(x=>x._id===id);
+      WORK.push({wid:widc++,mode:'edit',srcId:id,brand:p.brand,name:p.name,type:p.type,hex:p.hex});
+      renderWork(); renderList();
+    };
+  });
+}
+$('searchInput').addEventListener('input',renderList);
+
+/* ── 새 도료 추가 ── */
+$('addNewBtn').onclick=()=>{
+  WORK.push({wid:widc++,mode:'new',srcId:null,brand:'',name:'',type:'acrylic',hex:'#808080'});
+  renderWork();
+  const last=$('worklist').lastElementChild;
+  if(last){ last.scrollIntoView({behavior:'smooth',block:'center'}); const ni=last.querySelector('.w-name'); if(ni) ni.focus(); }
+};
+
+/* ── 작업란 렌더 ── */
+function renderWork(){
+  const box=$('worklist');
+  const dot=$('pendingDot');
+  dot.textContent=WORK.length; dot.style.display=WORK.length?'inline-block':'none';
+
+  if(WORK.length===0){ box.innerHTML='<div class="work-empty">작업 중인 도료가 없습니다.<br>위 목록에서 도료를 클릭하거나 "+ 새 도료 추가"를 누르세요.</div>'; return; }
+
+  box.innerHTML=WORK.map(w=>{
+    const brandInList=BRAND_OPTS.includes(w.brand);
+    return `
+    <div class="wrow ${w.mode}" data-wid="${w.wid}">
+      <div class="wrow-top">
+        <span class="badge ${w.mode}">${w.mode==='edit'?'수정':'신규'}</span>
+        <span class="orig">${w.mode==='edit'?'원본: '+escapeHtml((w._origName||w.name)||'(이름없음)'):'새로 추가'}</span>
+        <button class="rm" data-rm="${w.wid}">빼기</button>
+      </div>
+      <div class="wgrid">
+        <div>
+          <label>브랜드</label>
+          <select class="w-brand-sel" data-wid="${w.wid}">
+            ${BRAND_OPTS.map(b=>`<option value="${escapeHtml(b)}" ${b===w.brand?'selected':''}>${escapeHtml(b)}</option>`).join('')}
+            <option value="__custom__" ${!brandInList?'selected':''}>직접 입력…</option>
+          </select>
+          <input type="text" class="w-brand-txt" data-wid="${w.wid}" value="${escapeHtml(w.brand)}" placeholder="브랜드 직접 입력" style="margin-top:6px;${brandInList?'display:none':''}">
+        </div>
+        <div>
+          <label>제품명 / 코드</label>
+          <input type="text" class="w-name" data-wid="${w.wid}" value="${escapeHtml(w.name)}" placeholder="예: XF-52 Flat Earth">
+        </div>
+        <div>
+          <label>용매</label>
+          <select class="w-type" data-wid="${w.wid}">
+            ${TYPE_OPTS.map(([v,l])=>`<option value="${v}" ${v===w.type?'selected':''}>${l}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label>색상 (HEX)</label>
+          <div class="colorwrap">
+            <input type="color" class="w-color" data-wid="${w.wid}" value="${/^#[0-9a-fA-F]{6}$/.test(w.hex)?w.hex:'#808080'}">
+            <input type="text" class="w-hex" data-wid="${w.wid}" value="${escapeHtml(w.hex)}" maxlength="7" placeholder="#rrggbb">
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const get=wid=>WORK.find(w=>w.wid===+wid);
+
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ WORK=WORK.filter(w=>w.wid!==+b.dataset.rm); renderWork(); renderList(); });
+  box.querySelectorAll('.w-brand-sel').forEach(sel=>sel.onchange=e=>{
+    const w=get(e.target.dataset.wid);
+    const txt=box.querySelector(`.w-brand-txt[data-wid="${w.wid}"]`);
+    if(e.target.value==='__custom__'){ txt.style.display=''; txt.focus(); w.brand=txt.value; }
+    else { txt.style.display='none'; w.brand=e.target.value; }
+  });
+  box.querySelectorAll('.w-brand-txt').forEach(inp=>inp.oninput=e=>{ get(e.target.dataset.wid).brand=e.target.value; });
+  box.querySelectorAll('.w-name').forEach(inp=>inp.oninput=e=>{ get(e.target.dataset.wid).name=e.target.value; });
+  box.querySelectorAll('.w-type').forEach(sel=>sel.onchange=e=>{ get(e.target.dataset.wid).type=e.target.value; });
+  box.querySelectorAll('.w-color').forEach(c=>c.oninput=e=>{
+    const w=get(e.target.dataset.wid); w.hex=e.target.value;
+    const hx=box.querySelector(`.w-hex[data-wid="${w.wid}"]`); if(hx) hx.value=e.target.value;
+  });
+  box.querySelectorAll('.w-hex').forEach(inp=>inp.oninput=e=>{
+    let v=e.target.value.trim(); if(v&&!v.startsWith('#'))v='#'+v;
+    const w=get(e.target.dataset.wid); w.hex=v;
+    if(/^#[0-9a-fA-F]{6}$/.test(v)){ const col=box.querySelector(`.w-color[data-wid="${w.wid}"]`); if(col) col.value=v; }
+  });
+}
+// 원본 이름 기억 (수정 배지의 "원본:" 표시용)
+function tagOrigNames(){ WORK.forEach(w=>{ if(w.mode==='edit'&&w._origName===undefined){ const p=DB.find(x=>x._id===w.srcId); w._origName=p?p.name:''; } }); }
+
+/* ── 내보내기: 수정·신규를 원본 DB에 반영한 완성본 하나 ── */
+$('exportBtn').onclick=()=>{
+  // 유효성 검사
+  const bad=WORK.filter(w=>!w.name.trim());
+  if(bad.length && !confirm(`작업란에 제품명이 빈 항목이 ${bad.length}개 있습니다. 그대로 진행할까요?`)) return;
+  const badHex=WORK.filter(w=>!/^#[0-9a-fA-F]{6}$/.test((w.hex||'').trim()));
+  if(badHex.length && !confirm(`색상코드가 올바르지 않은 항목이 ${badHex.length}개 있습니다. 그대로 진행할까요?`)) return;
+
+  // DB 복제 후 작업란 반영
+  const result=DB.map(p=>({type:p.type,brand:p.brand,name:p.name,hex:p.hex,_id:p._id}));
+  WORK.forEach(w=>{
+    const item={type:w.type,brand:w.brand.trim(),name:w.name.trim(),hex:(w.hex||'').trim().toLowerCase()};
+    if(w.mode==='edit'){
+      const idx=result.findIndex(r=>r._id===w.srcId);
+      if(idx>=0){ item._id=w.srcId; result[idx]=item; }
+      else result.push(item); // 원본이 사라졌으면 신규로
+    } else {
+      result.push(item);
+    }
+  });
+
+  const d=new Date();
+  const ver=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const out={
+    version:ver,
+    note:"OWL FACTORY 도료 DB. type=용매(lacquer=락카, acrylic=수성아크릴, enamel=에나멜), brand=브랜드, name=제품명/코드, hex=색상(#rrggbb). type이 같은 도료끼리만 배합됩니다.",
+    types:{lacquer:"락카",acrylic:"수성(아크릴)",enamel:"에나멜"},
+    paints:result.map(r=>({type:r.type,brand:r.brand,name:r.name,hex:r.hex}))
+  };
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='paints.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+
+  const nEdit=WORK.filter(w=>w.mode==='edit').length;
+  const nNew=WORK.filter(w=>w.mode==='new').length;
+  alert(`paints.json 내려받기 완료.\n수정 ${nEdit}건 · 신규 ${nNew}건 반영 · 총 ${out.paints.length}종.\n\n이 파일을 깃허브 저장소에 올리면(덮어쓰기) 전체에 반영됩니다.`);
+};
+
+/* 작업란 렌더 전에 원본 이름 태깅 */
+const _rw=renderWork;
+renderWork=function(){ tagOrigNames(); _rw(); };
+
+/* 시작 */
+loadFromGithub();
+renderWork();
+</script>
+</body>
+</html>
