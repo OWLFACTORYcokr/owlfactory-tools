@@ -138,15 +138,15 @@
     <div class="app-sub">제작 통합 도구</div>
   </div>
 
-  <!-- 상단 탭 -->
+  <!-- 상단 탭 (페이지 이동 방식) -->
   <div class="tabs">
-    <button class="tab-btn active" data-tab="split"><span class="tab-ico">✂️</span>STL 분할</button>
-    <button class="tab-btn" data-tab="mold"><span class="tab-ico">🧊</span>몰드 생성</button>
-    <button class="tab-btn" data-tab="paint"><span class="tab-ico">🎨</span>도료 제조</button>
-    <button class="tab-btn" data-tab="db"><span class="tab-ico">📚</span>도료 DB</button>
+    <button class="tab-btn active" onclick="location.href='./index.html'"><span class="tab-ico">✂️</span>STL 분할</button>
+    <button class="tab-btn" data-soon="몰드 생성"><span class="tab-ico">🧊</span>몰드 생성</button>
+    <button class="tab-btn" onclick="location.href='./paint-mixer.html'"><span class="tab-ico">🎨</span>도료 제조</button>
+    <button class="tab-btn" data-soon="도료 DB"><span class="tab-ico">📚</span>도료 DB</button>
   </div>
 
-  <!-- ===== 탭 1 : STL 분할 ===== -->
+  <!-- ===== STL 분할 ===== -->
   <section id="tab-split">
     <div class="panel">
       <p class="panel-title">STL 덩어리 분할</p>
@@ -180,55 +180,15 @@
     </div>
   </section>
 
-  <!-- ===== 탭 2 : 몰드 생성 (준비중) ===== -->
-  <section id="tab-mold" class="hidden">
-    <div class="panel"><div class="soon">
-      <div class="big">🧊</div>
-      <div class="t">몰드 틀 STL 생성기</div>
-      <div class="d">이미 작업 중인 파일을 이 탭에 통합할 예정입니다.<br>통합 틀이 준비되면 기존 기능을 이곳으로 옮겨 연결합니다.</div>
-    </div></div>
-  </section>
-
-  <!-- ===== 탭 3 : 도료 제조 (준비중) ===== -->
-  <section id="tab-paint" class="hidden">
-    <div class="panel"><div class="soon">
-      <div class="big">🎨</div>
-      <div class="t">색상 도료 제조기</div>
-      <div class="d">이미 작업 중인 파일을 이 탭에 통합할 예정입니다.<br>도료 DB(탭 4)의 색상 정보를 불러와 배합을 계산하도록 연결합니다.</div>
-    </div></div>
-  </section>
-
-  <!-- ===== 탭 4 : 도료 DB (준비중) ===== -->
-  <section id="tab-db" class="hidden">
-    <div class="panel"><div class="soon">
-      <div class="big">📚</div>
-      <div class="t">색상 도료 데이터베이스</div>
-      <div class="d">도료 제조기(탭 3)에서 사용할 색상 정보를 저장·관리하는 공간입니다.<br>통합 틀이 준비되면 기존 데이터를 이곳으로 옮겨 연결합니다.</div>
-    </div></div>
-  </section>
 
 </div>
 
 <script src="./split.js"></script>
 <script>
-  // ── 탭 전환 ──
-  (function(){
-    const btns = document.querySelectorAll('.tab-btn');
-    const sections = {
-      split: document.getElementById('tab-split'),
-      mold:  document.getElementById('tab-mold'),
-      paint: document.getElementById('tab-paint'),
-      db:    document.getElementById('tab-db'),
-    };
-    btns.forEach(b=>{
-      b.onclick=()=>{
-        btns.forEach(x=>x.classList.remove('active'));
-        b.classList.add('active');
-        Object.values(sections).forEach(s=>s.classList.add('hidden'));
-        sections[b.dataset.tab].classList.remove('hidden');
-      };
-    });
-  })();
+  // ── 준비중 탭(몰드·도료DB) 클릭 시 안내 ──
+  document.querySelectorAll('.tab-btn[data-soon]').forEach(b=>{
+    b.onclick = () => alert(`${b.dataset.soon} 기능은 준비 중입니다.`);
+  });
 
   // ── 서비스 워커 등록 (설치/오프라인 지원) ──
   if ('serviceWorker' in navigator) {
