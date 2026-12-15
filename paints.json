@@ -1,12 +1,25 @@
 {
-  "version": "2026-12-15",
-  "note": "OWL FACTORY 도료 DB. 아래 paints 배열에 보유 도료를 한 줄씩 추가하세요. brand=브랜드, name=제품명/코드, hex=색상코드(#rrggbb). 이 파일만 깃허브에서 수정해 올리면 모든 사용자에게 자동 반영됩니다.",
+  "version": "2026-12-16",
+  "note": "OWL FACTORY 도료 DB. type=용매(lacquer=락카, acrylic=수성아크릴, enamel=에나멜), brand=브랜드, name=제품명/코드, hex=색상(#rrggbb). type이 같은 도료끼리만 배합됩니다. 이 파일만 깃허브에서 수정해 올리면 모든 사용자에게 자동 반영됩니다.",
+  "types": {
+    "lacquer": "락카",
+    "acrylic": "수성(아크릴)",
+    "enamel": "에나멜"
+  },
   "paints": [
-    { "brand": "타미야", "name": "XF-1 Flat Black", "hex": "#282a2c" },
-    { "brand": "타미야", "name": "XF-2 Flat White", "hex": "#f2f0ea" },
-    { "brand": "타미야", "name": "XF-3 Flat Yellow", "hex": "#f2c40d" },
-    { "brand": "타미야", "name": "XF-7 Flat Red", "hex": "#b3241f" },
-    { "brand": "타미야", "name": "XF-8 Flat Blue", "hex": "#1b4a86" },
-    { "brand": "타미야", "name": "XF-52 Flat Earth", "hex": "#7a5230" }
+    { "type": "acrylic", "brand": "타미야", "name": "XF-1 Flat Black", "hex": "#282a2c" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-2 Flat White", "hex": "#f2f0ea" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-3 Flat Yellow", "hex": "#f2c40d" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-7 Flat Red", "hex": "#b3241f" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-8 Flat Blue", "hex": "#1b4a86" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-52 Flat Earth", "hex": "#7a5230" },
+    { "type": "lacquer", "brand": "군제", "name": "C1 White", "hex": "#f3f1ec" },
+    { "type": "lacquer", "brand": "군제", "name": "C2 Black", "hex": "#26282a" },
+    { "type": "lacquer", "brand": "군제", "name": "C3 Red", "hex": "#b5241e" },
+    { "type": "lacquer", "brand": "군제", "name": "C4 Yellow", "hex": "#f4b400" },
+    { "type": "lacquer", "brand": "군제", "name": "C5 Blue", "hex": "#1c4e8c" },
+    { "type": "enamel", "brand": "타미야", "name": "X-1 Black (enamel)", "hex": "#232426" },
+    { "type": "enamel", "brand": "타미야", "name": "X-2 White (enamel)", "hex": "#f4f2ed" },
+    { "type": "enamel", "brand": "타미야", "name": "X-7 Red (enamel)", "hex": "#be2a22" }
   ]
 }

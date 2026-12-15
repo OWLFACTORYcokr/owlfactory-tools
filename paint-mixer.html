@@ -45,6 +45,14 @@
   .hexrow{display:flex;gap:10px;align-items:flex-end;margin-top:10px;}
   .hexrow>div:first-child{flex:1;}
 
+  /* 용매 선택 */
+  .solvent-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+  .solvent-btn{flex:1;min-width:90px;padding:11px 8px;border-radius:9px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--muted);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;}
+  .solvent-btn:hover{color:var(--text);border-color:#2b3d64;}
+  .solvent-btn.on{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;border-color:transparent;box-shadow:0 3px 12px var(--blue-glow);}
+  .solvent-btn .cnt{font-size:10px;opacity:.75;margin-left:4px;font-weight:600;}
+
   .btn{font-family:inherit;cursor:pointer;border:none;border-radius:11px;padding:13px 18px;font-size:14px;font-weight:800;transition:.15s;color:#fff;}
   .btn-primary{background:linear-gradient(180deg,var(--blue),var(--blue-soft));box-shadow:0 4px 16px var(--blue-glow);width:100%;}
   .btn-primary:hover{filter:brightness(1.08);}
@@ -113,8 +121,12 @@
   <!-- 목표색 지정 -->
   <div class="panel">
     <div class="panel-title"><span class="num">01</span>목표 색상 지정</div>
-    <p class="panel-desc">만들고 싶은 색을 지정하고 배합을 계산하세요. 보유 도료 데이터는 OWL FACTORY 도료 DB에서 자동으로 불러옵니다.</p>
-    <label>목표 색상</label>
+    <p class="panel-desc">용매를 먼저 고르면, 같은 용매의 도료끼리만 배합합니다. 섞이면 안 되는 다른 용매 도료가 섞이는 것을 방지합니다.</p>
+
+    <label>용매 선택 (같은 용매끼리만 배합)</label>
+    <div class="solvent-tabs" id="solventTabs"></div>
+
+    <label style="margin-top:16px">목표 색상</label>
     <input type="color" id="targetColor" value="#c7681f">
     <div class="hexrow">
       <div>
@@ -266,10 +278,15 @@ function iterateWeights(n,step,cb){const steps=Math.round(1/step);(function rec(
 /* ============================================================
    도료 DB 로드 (paints.json) + 상태 & UI
    ============================================================ */
-let PAINTS=[];           // {brand,name,rgb}
+let PAINTS=[];           // 전체 도료 {type,brand,name,rgb}
+let TYPE_LABELS={lacquer:'락카',acrylic:'수성(아크릴)',enamel:'에나멜'};
+let CUR_TYPE=null;       // 현재 선택된 용매
 let DB_VERSION='';
 let SAVED=[];            // 저장된 조색 결과들
 let savedCounter=0;
+
+// 현재 선택 용매의 도료만 반환
+function activePaints(){ return PAINTS.filter(p=>p.type===CUR_TYPE); }
 
 const $=id=>document.getElementById(id);
 function escapeHtml(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -279,18 +296,49 @@ async function loadDB(){
     const res=await fetch('./paints.json',{cache:'no-store'});
     if(!res.ok) throw new Error('not found');
     const data=await res.json();
-    PAINTS=(data.paints||[]).map(p=>({brand:p.brand||'',name:p.name||'',hex:p.hex,rgb:hexToRgb(p.hex)}));
+    PAINTS=(data.paints||[]).map(p=>({type:p.type||'acrylic',brand:p.brand||'',name:p.name||'',hex:p.hex,rgb:hexToRgb(p.hex)}));
+    if(data.types) TYPE_LABELS={...TYPE_LABELS,...data.types};
     DB_VERSION=data.version||'';
+    renderSolventTabs();
     const s=$('dbStatus');
     s.className='db-status';
     s.innerHTML=`도료 DB 로드 완료 · <b>${PAINTS.length}종</b>${DB_VERSION?` (버전 ${escapeHtml(DB_VERSION)})`:''}`;
-    $('calcBtn').disabled=false;
   }catch(e){
     const s=$('dbStatus');
     s.className='db-status err';
     s.innerHTML='도료 DB를 불러오지 못했습니다. <b>paints.json</b>이 같은 폴더에 있는지 확인하세요.';
     $('calcBtn').disabled=true;
   }
+}
+
+// 용매 선택 탭 생성 (DB에 존재하는 용매만, 각 도료 수 표시)
+function renderSolventTabs(){
+  const box=$('solventTabs');
+  // DB에 실제 존재하는 용매 순서 (types 정의 순 우선)
+  const present=[];
+  Object.keys(TYPE_LABELS).forEach(t=>{ if(PAINTS.some(p=>p.type===t)) present.push(t); });
+  PAINTS.forEach(p=>{ if(!present.includes(p.type)) present.push(p.type); });
+
+  if(present.length===0){ box.innerHTML=''; return; }
+  if(!CUR_TYPE || !present.includes(CUR_TYPE)) CUR_TYPE=present[0];
+
+  box.innerHTML=present.map(t=>{
+    const cnt=PAINTS.filter(p=>p.type===t).length;
+    const label=TYPE_LABELS[t]||t;
+    return `<button class="solvent-btn ${t===CUR_TYPE?'on':''}" data-type="${t}">${escapeHtml(label)}<span class="cnt">${cnt}</span></button>`;
+  }).join('');
+
+  box.querySelectorAll('[data-type]').forEach(b=>{
+    b.onclick=()=>{ CUR_TYPE=b.dataset.type; renderSolventTabs(); updateCalcState(); };
+  });
+  updateCalcState();
+}
+
+// 현재 용매에 도료가 2종 미만이면 계산 버튼 비활성
+function updateCalcState(){
+  const n=activePaints().length;
+  $('calcBtn').disabled = n<2;
+  $('calcBtn').textContent = n<2 ? `${TYPE_LABELS[CUR_TYPE]||''} 도료가 2종 이상 필요` : '배합 계산 · 결과 추가';
 }
 
 /* 색상 입력 동기화 */
@@ -304,14 +352,15 @@ $('targetHex').addEventListener('input',e=>{
 $('calcBtn').onclick=()=>{
   let hex=$('targetHex').value.trim(); if(!hex.startsWith('#')) hex='#'+hex;
   if(!/^#[0-9a-fA-F]{6}$/.test(hex)){ alert('올바른 HEX 색상코드를 입력하세요. (예: #c7681f)'); return; }
-  if(PAINTS.length<2){ alert('도료 DB가 2종 이상 필요합니다.'); return; }
+  const pool=activePaints();   // ★ 선택된 용매 도료만
+  if(pool.length<2){ alert(`${TYPE_LABELS[CUR_TYPE]||''} 도료가 2종 이상 필요합니다.`); return; }
 
   const target=hexToRgb(hex);
-  const best=findBestMix(target,PAINTS);
+  const best=findBestMix(target,pool);
   if(!best){ alert('조합을 찾지 못했습니다.'); return; }
 
   // 결과 항목 조립 (실제 + 가상)
-  const items=best.combo.map((idx,k)=>({paint:PAINTS[idx],w:best.weights[k],virtual:false}));
+  const items=best.combo.map((idx,k)=>({paint:pool[idx],w:best.weights[k],virtual:false}));
   if(best.virtual){
     items.push({paint:{brand:'가상 보충색',name:'추가로 필요한 색 '+rgbToHex(best.virtual),rgb:best.virtual,hex:rgbToHex(best.virtual)},w:best.virtualW,virtual:true});
   }
@@ -322,6 +371,7 @@ $('calcBtn').onclick=()=>{
 
   SAVED.unshift({
     id:savedCounter++,
+    type:CUR_TYPE, typeLabel:TYPE_LABELS[CUR_TYPE]||CUR_TYPE,
     targetHex:hex, targetRgb:target,
     mixedRgb:best.mixed, mixedHex:rgbToHex(best.mixed),
     d:best.d, items:shown, totalMl:10, checked:true
@@ -363,7 +413,7 @@ function renderSaved(){
         </div>
         <button class="rc-del" data-del="${r.id}">삭제</button>
       </div>
-      <div class="rc-meta">색차 ΔE <b>${r.d.toFixed(2)}</b> · 재현도 <span class="q ${r.d>=10?'warn':''}">${qualityText(r.d)}</span></div>
+      <div class="rc-meta"><b style="color:var(--blue)">${escapeHtml(r.typeLabel||'')}</b> · 색차 ΔE <b>${r.d.toFixed(2)}</b> · 재현도 <span class="q ${r.d>=10?'warn':''}">${qualityText(r.d)}</span></div>
       <div class="bar">${bar}</div>
       ${lines}
       <div class="mlrow">
@@ -439,36 +489,51 @@ $('pdfBtn').onclick=async ()=>{
     doc.setDrawColor(200,200,200); doc.rect(15,y,16,16); doc.rect(33,y,16,16);
 
     doc.setTextColor(30,30,30); doc.setFontSize(11);
-    doc.text(`${ri+1}. 목표색 ${r.targetHex}  (예상 ${r.mixedHex}, ΔE ${r.d.toFixed(2)})`,55,y+6);
+    doc.text(`${ri+1}. 목표색 ${r.targetHex}  (예상 ${r.mixedHex}, ΔE ${r.d.toFixed(2)})`,55,y+5);
     doc.setFontSize(9); doc.setTextColor(90,90,90);
-    doc.text(`총 제조량 ${r.totalMl} ml`,55,y+12);
+    doc.text(`${r.typeLabel||''} · 총 제조량 ${r.totalMl} ml`,55,y+11);
     y+=22;
 
-    // 배합
+    // 배합 (각 줄 앞에 작은 색칩)
     doc.setFontSize(9);
     r.items.forEach(it=>{
       const name=`${it.paint.brand||'-'} ${it.paint.name||''}`.trim();
+      const c=it.paint.rgb;
+      // 색칩
+      doc.setFillColor(c[0],c[1],c[2]); doc.rect(20,y-3.2,4,4,'F');
+      doc.setDrawColor(190,190,190); doc.rect(20,y-3.2,4,4);
       doc.setTextColor(it.virtual?200:50, it.virtual?130:50, it.virtual?40:50);
-      doc.text(`· ${name}${it.virtual?' (가상 보충색)':''}`,20,y);
+      doc.text(`${name}${it.virtual?' (가상 보충색)':''}`,27,y);
       doc.text(`${(it.w*100).toFixed(1)}%`,150,y,{align:'right'});
       doc.text(`${(it.w*r.totalMl).toFixed(2)} ml`,190,y,{align:'right'});
-      y+=6;
+      y+=6.5;
       if(!it.virtual){
-        const key=name;
-        shopping.set(key,(shopping.get(key)||0)+1);
+        if(!shopping.has(name)) shopping.set(name,{rgb:c,type:r.typeLabel||''});
       }
     });
     y+=8;
   });
 
-  // 필요 도료 목록 (구매용)
-  if(y>235){ doc.addPage(); doc.setFont(font,'normal'); y=20; }
+  // 필요 도료 목록 (구매용) — 색칩 포함
+  if(y>232){ doc.addPage(); doc.setFont(font,'normal'); y=20; }
   doc.setDrawColor(59,130,246); doc.setLineWidth(0.5); doc.line(15,y,195,y); y+=8;
   doc.setTextColor(30,30,30); doc.setFontSize(12);
-  doc.text('■ 구매 필요 도료 목록',15,y); y+=8;
-  doc.setFontSize(10); doc.setTextColor(60,60,60);
-  Array.from(shopping.keys()).forEach(name=>{
-    doc.text(`□ ${name}`,20,y); y+=6.5;
+  doc.text('■ 구매 필요 도료 목록',15,y); y+=9;
+  doc.setFontSize(10);
+  Array.from(shopping.entries()).forEach(([name,info])=>{
+    // 체크박스
+    doc.setDrawColor(120,120,120); doc.setLineWidth(0.3); doc.rect(20,y-3.5,4,4);
+    // 색칩
+    const c=info.rgb;
+    doc.setFillColor(c[0],c[1],c[2]); doc.rect(26,y-3.5,5,4,'F');
+    doc.setDrawColor(190,190,190); doc.rect(26,y-3.5,5,4);
+    // 이름 + hex
+    doc.setTextColor(50,50,50);
+    doc.text(`${name}`,34,y);
+    doc.setTextColor(140,140,140); doc.setFontSize(8);
+    doc.text(`${rgbToHex(c)}${info.type?' · '+info.type:''}`,190,y,{align:'right'});
+    doc.setFontSize(10);
+    y+=7;
     if(y>285){ doc.addPage(); doc.setFont(font,'normal'); y=20; }
   });
 
