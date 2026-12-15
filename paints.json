@@ -1,0 +1,12 @@
+{
+  "version": "2026-12-15",
+  "note": "OWL FACTORY 도료 DB. 아래 paints 배열에 보유 도료를 한 줄씩 추가하세요. brand=브랜드, name=제품명/코드, hex=색상코드(#rrggbb). 이 파일만 깃허브에서 수정해 올리면 모든 사용자에게 자동 반영됩니다.",
+  "paints": [
+    { "brand": "타미야", "name": "XF-1 Flat Black", "hex": "#282a2c" },
+    { "brand": "타미야", "name": "XF-2 Flat White", "hex": "#f2f0ea" },
+    { "brand": "타미야", "name": "XF-3 Flat Yellow", "hex": "#f2c40d" },
+    { "brand": "타미야", "name": "XF-7 Flat Red", "hex": "#b3241f" },
+    { "brand": "타미야", "name": "XF-8 Flat Blue", "hex": "#1b4a86" },
+    { "brand": "타미야", "name": "XF-52 Flat Earth", "hex": "#7a5230" }
+  ]
+}

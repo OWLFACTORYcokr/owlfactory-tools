@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a">
+<title>OWL FACTORY 도료 조색</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0a0e1a; --panel:#111726; --panel-2:#0d1322;
+    --line:#1e2a44; --line-soft:#182238;
+    --text:#e8eef9; --muted:#7f8db0;
+    --blue:#3b82f6; --blue-soft:#1d4ed8; --blue-glow:rgba(59,130,246,.25);
+    --danger:#ef4444; --danger-bg:#2a1015; --ok:#34d399;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--text);
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Malgun Gothic',sans-serif;line-height:1.5;}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 16px 90px;}
+
+  /* 헤더 */
+  .app-header{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding:0 4px;}
+  .app-logo{font-size:20px;font-weight:900;letter-spacing:.5px;}
+  .app-logo .owl{color:#fff;} .app-logo .fac{color:var(--blue);}
+  .app-sub{font-size:11px;color:var(--muted);margin-left:auto;text-transform:uppercase;letter-spacing:1px;}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;}
+  .panel-title{font-size:14px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px;}
+  .panel-title .num{font-size:11px;color:var(--blue);background:#0d1f3d;border:1px solid #1e3a66;padding:2px 8px;border-radius:20px;}
+  .panel-desc{font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.6;}
+
+  label{display:block;font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;}
+  input[type=text],input[type=number]{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel-2);color:var(--text);font-size:14px;font-family:inherit;}
+  input[type=color]{width:100%;height:56px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);padding:5px;cursor:pointer;}
+  .hexrow{display:flex;gap:10px;align-items:flex-end;margin-top:10px;}
+  .hexrow>div:first-child{flex:1;}
+
+  .btn{font-family:inherit;cursor:pointer;border:none;border-radius:11px;padding:13px 18px;font-size:14px;font-weight:800;transition:.15s;color:#fff;}
+  .btn-primary{background:linear-gradient(180deg,var(--blue),var(--blue-soft));box-shadow:0 4px 16px var(--blue-glow);width:100%;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;filter:none;box-shadow:none;}
+  .btn-ghost{background:var(--panel-2);color:var(--muted);border:1px solid var(--line);}
+  .btn-ghost:hover{color:var(--text);border-color:#2b3d64;}
+
+  .db-status{font-size:12px;color:var(--muted);margin-top:10px;}
+  .db-status b{color:var(--blue);}
+  .db-status.err b{color:var(--danger);}
+
+  /* 결과 카드 (여러 개 쌓임) */
+  .result-card{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;position:relative;}
+  .result-card.checked{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-glow);}
+  .rc-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .rc-chk{width:20px;height:20px;accent-color:var(--blue);cursor:pointer;flex-shrink:0;}
+  .rc-swatches{display:flex;flex:1;height:54px;border-radius:9px;overflow:hidden;border:1px solid var(--line);}
+  .rc-swatches>div{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;}
+  .rc-swatches .lbl{font-size:9px;background:rgba(10,14,26,.72);color:#fff;padding:2px 6px;border-radius:5px;letter-spacing:.05em;}
+  .rc-del{background:var(--danger-bg);border:1px solid #5a2026;color:#ff7b7b;border-radius:8px;padding:7px 11px;font-size:12px;cursor:pointer;flex-shrink:0;}
+  .rc-meta{font-size:12px;color:var(--muted);margin-bottom:12px;}
+  .rc-meta b{color:var(--text);}
+  .rc-meta .q{color:var(--ok);font-weight:700;}
+  .rc-meta .q.warn{color:#f5b342;}
+
+  .bar{height:12px;display:flex;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px;}
+  .bar span{display:block;height:100%;}
+
+  .recipe-line{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line-soft);}
+  .recipe-line .sw{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);flex-shrink:0;}
+  .recipe-line .info{flex:1;min-width:0;}
+  .recipe-line .info .nm{font-size:13px;font-weight:700;color:var(--text);}
+  .recipe-line .info .br{font-size:11px;color:var(--muted);}
+  .recipe-line .pct{font-size:22px;font-weight:800;text-align:right;min-width:62px;}
+  .recipe-line .ml{font-size:11px;color:var(--blue);font-family:monospace;text-align:right;min-width:60px;}
+  .vtag{font-size:9px;color:#f5b342;border:1px solid #6b5220;padding:1px 5px;border-radius:4px;margin-left:5px;}
+
+  .mlrow{display:flex;gap:10px;align-items:flex-end;margin:16px 0 4px;}
+  .mlrow>div{flex:1;}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.6;}
+  .hint.warn{border-left:3px solid #f5b342;padding-left:10px;color:#e8d9b0;}
+  .hint.bad{border-left:3px solid var(--danger);padding-left:10px;color:#f0b8b8;}
+
+  .saved-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .saved-head .t{font-size:14px;font-weight:800;flex:1;}
+  .saved-head .c{font-size:11px;color:var(--muted);}
+  .empty{text-align:center;padding:30px 10px;color:var(--muted);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="app-header">
+    <div class="app-logo"><span class="owl">OWL</span> <span class="fac">FACTORY</span></div>
+    <div class="app-sub">도료 조색</div>
+  </div>
+
+  <!-- 목표색 지정 -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">01</span>목표 색상 지정</div>
+    <p class="panel-desc">만들고 싶은 색을 지정하고 배합을 계산하세요. 보유 도료 데이터는 OWL FACTORY 도료 DB에서 자동으로 불러옵니다.</p>
+    <label>목표 색상</label>
+    <input type="color" id="targetColor" value="#c7681f">
+    <div class="hexrow">
+      <div>
+        <label>HEX 코드 직접 입력</label>
+        <input type="text" id="targetHex" value="#c7681f" placeholder="#rrggbb" maxlength="7">
+      </div>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn btn-primary" id="calcBtn">배합 계산 · 결과 추가</button>
+    </div>
+    <div class="db-status" id="dbStatus">도료 DB 불러오는 중…</div>
+  </div>
+
+  <!-- 저장된 조색 결과들 -->
+  <div class="panel" id="savedPanel" style="display:none;">
+    <div class="saved-head">
+      <div class="t">조색 결과</div>
+      <div class="c" id="savedCount"></div>
+    </div>
+    <div id="results"></div>
+    <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
+      <button class="btn btn-ghost" id="toggleAllBtn" style="flex:1;">전체 선택/해제</button>
+      <button class="btn btn-primary" id="pdfBtn" style="flex:2;">체크한 색 PDF 저장</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   조색 엔진 (Kubelka-Munk 근사) — 기존 검증 로직 유지
+   ============================================================ */
+function srgbToReflectance(c){let x=c/255;x=x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4);return Math.min(0.9999,Math.max(0.0001,x));}
+function reflectanceToSrgb(x){x=Math.min(0.9999,Math.max(0.0001,x));let v=x<=0.0031308?x*12.92:1.055*Math.pow(x,1/2.4)-0.055;return Math.round(Math.min(1,Math.max(0,v))*255);}
+function R_to_KS(R){return Math.pow(1-R,2)/(2*R);}
+function KS_to_R(ks){return 1+ks-Math.sqrt(ks*ks+2*ks);}
+function mixPaints(colors,weights){const out=[0,0,0];for(let ch=0;ch<3;ch++){let ksSum=0;for(let i=0;i<colors.length;i++){const R=srgbToReflectance(colors[i][ch]);ksSum+=weights[i]*R_to_KS(R);}out[ch]=reflectanceToSrgb(KS_to_R(ksSum));}return out;}
+
+function srgbToLinear(c){let x=c/255;return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4);}
+function rgbToLab(rgb){const r=srgbToLinear(rgb[0]),g=srgbToLinear(rgb[1]),b=srgbToLinear(rgb[2]);let X=r*0.4124+g*0.3576+b*0.1805,Y=r*0.2126+g*0.7152+b*0.0722,Z=r*0.0193+g*0.1192+b*0.9505;X/=0.95047;Z/=1.08883;const f=t=>t>0.008856?Math.cbrt(t):(7.787*t+16/116);const fx=f(X),fy=f(Y),fz=f(Z);return [116*fy-16,500*(fx-fy),200*(fy-fz)];}
+function deltaE(a,b){const la=rgbToLab(a),lb=rgbToLab(b);return Math.sqrt((la[0]-lb[0])**2+(la[1]-lb[1])**2+(la[2]-lb[2])**2);}
+
+function hexToRgb(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function rgbToHex(r){return '#'+r.map(x=>Math.max(0,Math.min(255,x)).toString(16).padStart(2,'0')).join('');}
+
+const TARGET_DE=2.0;
+const MAX_VIRTUAL=0.15; /* ★ 가상 보충색 최대 비중 15% (요구사항 6) */
+
+function findBestMix(target,paints){
+  if(paints.length<2) return null;
+  // 1) 보유 도료만으로 2,3,4가지 순서로 ΔE<2 시도
+  for(let n=2;n<=Math.min(4,paints.length);n++){
+    const r=searchReal(target,paints,n);
+    if(r && r.d<TARGET_DE) return r;
+  }
+  // 2) 미달 → 최선 실제조합 확보
+  let bestReal=null;
+  for(let n=2;n<=Math.min(4,paints.length);n++){
+    const r=searchReal(target,paints,n);
+    if(!bestReal||(r&&r.d<bestReal.d)) bestReal=r;
+  }
+  // 3) 가상 보충색은 15% 미만으로만 추가
+  const withVirtual=addVirtualSupplement(target,paints,bestReal);
+  return withVirtual||bestReal;
+}
+
+function searchReal(target,paints,n){
+  const step=0.05;let best=null;
+  const ranked=paints.map((p,i)=>({i,d:deltaE(target,p.rgb)})).sort((a,b)=>a.d-b.d);
+  const pool=ranked.slice(0,Math.min(paints.length,8)).map(x=>x.i);
+  if(pool.length<n) return null;
+  for(const combo of kCombos(pool,n)){
+    const cols=combo.map(i=>paints[i].rgb);
+    iterateWeights(n,step,(w)=>{
+      const mixed=mixPaints(cols,w);const d=deltaE(target,mixed);
+      if(!best||d<best.d) best={d,combo,weights:w.slice(),mixed,virtual:null};
+    });
+  }
+  return best;
+}
+
+/* 가상 보충색: 비중을 5%~15%로만 탐색 (요구사항 6: 100% 단일 가상색 방지) */
+function addVirtualSupplement(target,paints,bestReal){
+  if(!bestReal) return null;
+  const baseCombo=bestReal.combo.slice(0,3);
+  const cols=baseCombo.map(i=>paints[i].rgb);
+  const nReal=cols.length;
+  let best=null;
+
+  // 가상색 비중 wV = 5%..15% (★ 15% 미만 강제)
+  for(let vt=1; vt<=3; vt++){               // 5,10,15%
+    const wV=vt*0.05;
+    if(wV>=MAX_VIRTUAL+0.0001) break;
+    const wRealTotal=1-wV;
+
+    // (a) 채널별 K/S 역산으로 가상색 산출
+    distributeReal(nReal,wRealTotal,0.05,(realW)=>{
+      const vRgb=[0,0,0];let feasible=true;
+      for(let ch=0;ch<3;ch++){
+        const ksTarget=R_to_KS(srgbToReflectance(target[ch]));
+        let known=0;for(let i=0;i<nReal;i++) known+=realW[i]*R_to_KS(srgbToReflectance(cols[i][ch]));
+        const ksX=(ksTarget-known)/wV;
+        if(ksX<=0){feasible=false;break;}
+        vRgb[ch]=reflectanceToSrgb(KS_to_R(ksX));
+      }
+      if(!feasible) return;
+      const mixed=mixPaints([...cols,vRgb],[...realW,wV]);
+      const d=deltaE(target,mixed);
+      if(!best||d<best.d) best={d,combo:baseCombo,weights:[...realW,wV],mixed,virtual:vRgb,virtualW:wV};
+    });
+
+    // (b) 후보 가상색 직접 대입 (실제색은 반드시 85% 이상 유지)
+    const candidates=virtualCandidates(target);
+    for(const vRgb of candidates){
+      distributeReal(nReal,wRealTotal,0.05,(realW)=>{
+        const mixed=mixPaints([...cols,vRgb],[...realW,wV]);
+        const d=deltaE(target,mixed);
+        if(!best||d<best.d) best={d,combo:baseCombo,weights:[...realW,wV],mixed,virtual:vRgb,virtualW:wV};
+      });
+    }
+  }
+  if(best && best.d<bestReal.d) return best;
+  return null;
+}
+
+function virtualCandidates(target){
+  const list=[target.slice()];const avg=(target[0]+target[1]+target[2])/3;
+  [1.15,1.3,1.5,1.75,2.0,2.5].forEach(k=>list.push(target.map(c=>Math.min(255,Math.max(0,Math.round(avg+(c-avg)*k))))));
+  [0.5,0.7,0.85,1.15,1.4].forEach(k=>list.push(target.map(c=>Math.min(255,Math.max(0,Math.round(c*k))))));
+  return list;
+}
+
+function distributeReal(nReal,total,step,cb){
+  if(nReal===1){cb([total]);return;}
+  const steps=Math.round(total/step);
+  (function rec(idx,remaining,acc){
+    if(idx===nReal-1){const w=remaining*step;if(w<=0)return;cb([...acc,w]);return;}
+    for(let s=1;s<=remaining-(nReal-1-idx);s++) rec(idx+1,remaining-s,[...acc,s*step]);
+  })(0,steps,[]);
+}
+function kCombos(arr,k){const res=[];(function rec(start,acc){if(acc.length===k){res.push(acc.slice());return;}for(let i=start;i<arr.length;i++){acc.push(arr[i]);rec(i+1,acc);acc.pop();}})(0,[]);return res;}
+function iterateWeights(n,step,cb){const steps=Math.round(1/step);(function rec(idx,remaining,acc){if(idx===n-1){const w=remaining*step;if(w<=0)return;cb([...acc,w]);return;}for(let s=1;s<=remaining-(n-1-idx);s++) rec(idx+1,remaining-s,[...acc,s*step]);})(0,steps,[]);}
+
+/* ============================================================
+   도료 DB 로드 (paints.json) + 상태 & UI
+   ============================================================ */
+let PAINTS=[];           // {brand,name,rgb}
+let DB_VERSION='';
+let SAVED=[];            // 저장된 조색 결과들
+let savedCounter=0;
+
+const $=id=>document.getElementById(id);
+function escapeHtml(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+async function loadDB(){
+  try{
+    const res=await fetch('./paints.json',{cache:'no-store'});
+    if(!res.ok) throw new Error('not found');
+    const data=await res.json();
+    PAINTS=(data.paints||[]).map(p=>({brand:p.brand||'',name:p.name||'',hex:p.hex,rgb:hexToRgb(p.hex)}));
+    DB_VERSION=data.version||'';
+    const s=$('dbStatus');
+    s.className='db-status';
+    s.innerHTML=`도료 DB 로드 완료 · <b>${PAINTS.length}종</b>${DB_VERSION?` (버전 ${escapeHtml(DB_VERSION)})`:''}`;
+    $('calcBtn').disabled=false;
+  }catch(e){
+    const s=$('dbStatus');
+    s.className='db-status err';
+    s.innerHTML='도료 DB를 불러오지 못했습니다. <b>paints.json</b>이 같은 폴더에 있는지 확인하세요.';
+    $('calcBtn').disabled=true;
+  }
+}
+
+/* 색상 입력 동기화 */
+$('targetColor').addEventListener('input',e=>{ $('targetHex').value=e.target.value; });
+$('targetHex').addEventListener('input',e=>{
+  let v=e.target.value.trim(); if(!v.startsWith('#')) v='#'+v;
+  if(/^#[0-9a-fA-F]{6}$/.test(v)) $('targetColor').value=v;
+});
+
+/* ---------- 계산 → 결과 카드 추가 ---------- */
+$('calcBtn').onclick=()=>{
+  let hex=$('targetHex').value.trim(); if(!hex.startsWith('#')) hex='#'+hex;
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex)){ alert('올바른 HEX 색상코드를 입력하세요. (예: #c7681f)'); return; }
+  if(PAINTS.length<2){ alert('도료 DB가 2종 이상 필요합니다.'); return; }
+
+  const target=hexToRgb(hex);
+  const best=findBestMix(target,PAINTS);
+  if(!best){ alert('조합을 찾지 못했습니다.'); return; }
+
+  // 결과 항목 조립 (실제 + 가상)
+  const items=best.combo.map((idx,k)=>({paint:PAINTS[idx],w:best.weights[k],virtual:false}));
+  if(best.virtual){
+    items.push({paint:{brand:'가상 보충색',name:'추가로 필요한 색 '+rgbToHex(best.virtual),rgb:best.virtual,hex:rgbToHex(best.virtual)},w:best.virtualW,virtual:true});
+  }
+  let shown=items.filter(it=>it.w>0.0001);
+  const wsum=shown.reduce((a,it)=>a+it.w,0);
+  shown.forEach(it=>it.w=it.w/wsum);
+  shown.sort((a,b)=>b.w-a.w);
+
+  SAVED.unshift({
+    id:savedCounter++,
+    targetHex:hex, targetRgb:target,
+    mixedRgb:best.mixed, mixedHex:rgbToHex(best.mixed),
+    d:best.d, items:shown, totalMl:10, checked:true
+  });
+  renderSaved();
+};
+
+function qualityText(d){ return d<2?'거의 완벽':d<5?'매우 우수':d<10?'양호':'근사(보유 도료 한계)'; }
+
+function renderSaved(){
+  $('savedPanel').style.display = SAVED.length? 'block':'none';
+  $('savedCount').textContent = SAVED.length? SAVED.length+'개':'';
+  const box=$('results');
+  if(SAVED.length===0){ box.innerHTML='<div class="empty">아직 계산한 색이 없습니다.</div>'; return; }
+
+  box.innerHTML = SAVED.map(r=>{
+    const bar=r.items.map(it=>`<span style="width:${(it.w*100).toFixed(1)}%;background:${rgbToHex(it.paint.rgb)}"></span>`).join('');
+    const hasVirtual=r.items.some(it=>it.virtual);
+    const unreachable = hasVirtual && r.d>=TARGET_DE;
+    const lines=r.items.map(it=>`
+      <div class="recipe-line">
+        <div class="sw" style="background:${rgbToHex(it.paint.rgb)}${it.virtual?';border:2px dashed #f5b342':''}"></div>
+        <div class="info">
+          <div class="nm">${escapeHtml(it.paint.name||'(이름없음)')}${it.virtual?'<span class="vtag">가상</span>':''}</div>
+          <div class="br">${escapeHtml(it.paint.brand||'-')} · ${rgbToHex(it.paint.rgb)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="pct">${(it.w*100).toFixed(1)}<span style="font-size:13px">%</span></div>
+          <div class="ml">${(it.w*r.totalMl).toFixed(2)} ml</div>
+        </div>
+      </div>`).join('');
+    return `
+    <div class="result-card ${r.checked?'checked':''}" data-id="${r.id}">
+      <div class="rc-top">
+        <input type="checkbox" class="rc-chk" data-chk="${r.id}" ${r.checked?'checked':''}>
+        <div class="rc-swatches">
+          <div style="background:${r.targetHex}"><span class="lbl">목표 ${r.targetHex}</span></div>
+          <div style="background:${r.mixedHex}"><span class="lbl">예상 ${r.mixedHex}</span></div>
+        </div>
+        <button class="rc-del" data-del="${r.id}">삭제</button>
+      </div>
+      <div class="rc-meta">색차 ΔE <b>${r.d.toFixed(2)}</b> · 재현도 <span class="q ${r.d>=10?'warn':''}">${qualityText(r.d)}</span></div>
+      <div class="bar">${bar}</div>
+      ${lines}
+      <div class="mlrow">
+        <div>
+          <label>총 제조량 (ml)</label>
+          <input type="number" min="0.1" step="0.1" value="${r.totalMl}" data-ml="${r.id}">
+        </div>
+      </div>
+      ${unreachable
+        ? `<p class="hint bad">보유 도료만으로는 이 색을 ΔE 2 미만으로 재현하기 어렵습니다. 가상 보충색(15% 이내)을 더해도 한계가 있어, 표시된 가상색 hex에 가까운 도료를 추가로 구하시길 권장합니다.</p>`
+        : (hasVirtual ? `<p class="hint warn">가상 보충색이 ${(r.items.find(it=>it.virtual).w*100).toFixed(0)}% 포함됐습니다. 표시된 hex에 가까운 도료를 하나 더 구비하면 더 정확히 재현됩니다.</p>`
+        : `<p class="hint">반사율 기반 감산혼합 계산값입니다. 실제 안료 농도·광택에 따라 오차가 있으니 소량 시험 조색 후 미세 조정을 권장합니다.</p>`)}
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ SAVED=SAVED.filter(x=>x.id!==+b.dataset.del); renderSaved(); });
+  box.querySelectorAll('[data-chk]').forEach(c=>c.onchange=()=>{ const r=SAVED.find(x=>x.id===+c.dataset.chk); if(r) r.checked=c.checked; renderSaved(); });
+  box.querySelectorAll('[data-ml]').forEach(inp=>inp.oninput=()=>{ const r=SAVED.find(x=>x.id===+inp.dataset.ml); if(r){ r.totalMl=parseFloat(inp.value)||0; renderSaved(); } });
+}
+
+$('toggleAllBtn').onclick=()=>{
+  const allChecked=SAVED.every(r=>r.checked);
+  SAVED.forEach(r=>r.checked=!allChecked);
+  renderSaved();
+};
+
+/* ---------- PDF 저장 (체크된 색) ---------- */
+$('pdfBtn').onclick=async ()=>{
+  const picked=SAVED.filter(r=>r.checked);
+  if(picked.length===0){ alert('저장할 색을 체크하세요.'); return; }
+  const { jsPDF }=window.jspdf;
+  const doc=new jsPDF();
+
+  // 한글 폰트 (fonts/NotoSansKR-Regular.ttf 가 있으면 사용)
+  let font='helvetica', fontOk=false;
+  try{
+    const r=await fetch('./fonts/NotoSansKR-Regular.ttf');
+    if(r.ok){
+      const buf=await r.arrayBuffer();
+      const b64=btoa(new Uint8Array(buf).reduce((d,b)=>d+String.fromCharCode(b),''));
+      doc.addFileToVFS('NotoSansKR.ttf',b64);
+      doc.addFont('NotoSansKR.ttf','NotoSansKR','normal');
+      font='NotoSansKR'; fontOk=true;
+    }
+  }catch(e){}
+  if(!fontOk){
+    alert('한글 폰트(fonts/NotoSansKR-Regular.ttf)를 찾지 못해 PDF의 한글이 깨질 수 있습니다.\n저장소의 fonts 폴더에 폰트 파일을 올리면 한글이 정상 표시됩니다.\n\n이대로 저장을 진행합니다.');
+  }
+  doc.setFont(font,'normal');
+
+  const d=new Date();
+  const dateStr=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+  // 헤더
+  doc.setFillColor(10,14,26); doc.rect(0,0,210,30,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(17);
+  doc.text('OWL FACTORY',15,14);
+  doc.setFontSize(10); doc.setTextColor(150,180,240);
+  doc.text('PAINT MIXING RECIPE',15,22);
+  doc.setTextColor(90,90,90); doc.setFontSize(9);
+  doc.text(`Date: ${dateStr}`,170,14);
+
+  let y=40;
+  // 필요 도료 집계 (실제 도료만, 가상색 제외)
+  const shopping=new Map();
+
+  picked.forEach((r,ri)=>{
+    if(y>250){ doc.addPage(); doc.setFont(font,'normal'); y=20; }
+    // 색 칩
+    const tc=r.targetRgb, mc=r.mixedRgb;
+    doc.setFillColor(tc[0],tc[1],tc[2]); doc.rect(15,y,16,16,'F');
+    doc.setFillColor(mc[0],mc[1],mc[2]); doc.rect(33,y,16,16,'F');
+    doc.setDrawColor(200,200,200); doc.rect(15,y,16,16); doc.rect(33,y,16,16);
+
+    doc.setTextColor(30,30,30); doc.setFontSize(11);
+    doc.text(`${ri+1}. 목표색 ${r.targetHex}  (예상 ${r.mixedHex}, ΔE ${r.d.toFixed(2)})`,55,y+6);
+    doc.setFontSize(9); doc.setTextColor(90,90,90);
+    doc.text(`총 제조량 ${r.totalMl} ml`,55,y+12);
+    y+=22;
+
+    // 배합
+    doc.setFontSize(9);
+    r.items.forEach(it=>{
+      const name=`${it.paint.brand||'-'} ${it.paint.name||''}`.trim();
+      doc.setTextColor(it.virtual?200:50, it.virtual?130:50, it.virtual?40:50);
+      doc.text(`· ${name}${it.virtual?' (가상 보충색)':''}`,20,y);
+      doc.text(`${(it.w*100).toFixed(1)}%`,150,y,{align:'right'});
+      doc.text(`${(it.w*r.totalMl).toFixed(2)} ml`,190,y,{align:'right'});
+      y+=6;
+      if(!it.virtual){
+        const key=name;
+        shopping.set(key,(shopping.get(key)||0)+1);
+      }
+    });
+    y+=8;
+  });
+
+  // 필요 도료 목록 (구매용)
+  if(y>235){ doc.addPage(); doc.setFont(font,'normal'); y=20; }
+  doc.setDrawColor(59,130,246); doc.setLineWidth(0.5); doc.line(15,y,195,y); y+=8;
+  doc.setTextColor(30,30,30); doc.setFontSize(12);
+  doc.text('■ 구매 필요 도료 목록',15,y); y+=8;
+  doc.setFontSize(10); doc.setTextColor(60,60,60);
+  Array.from(shopping.keys()).forEach(name=>{
+    doc.text(`□ ${name}`,20,y); y+=6.5;
+    if(y>285){ doc.addPage(); doc.setFont(font,'normal'); y=20; }
+  });
+
+  // 푸터
+  doc.setDrawColor(200,200,200); doc.setLineWidth(0.3); doc.line(15,287,195,287);
+  doc.setFontSize(8); doc.setTextColor(150,150,150);
+  doc.text('www.owlfactory.co.kr',15,292);
+  doc.text('OWL FACTORY | Paint Mixing',195,292,{align:'right'});
+
+  doc.save(`OWL_PAINT_RECIPE_${dateStr}.pdf`);
+};
+
+/* 시작 */
+$('calcBtn').disabled=true;
+loadDB();
+renderSaved();
+</script>
+</body>
+</html>
