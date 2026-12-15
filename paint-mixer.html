@@ -45,13 +45,16 @@
   .hexrow{display:flex;gap:10px;align-items:flex-end;margin-top:10px;}
   .hexrow>div:first-child{flex:1;}
 
-  /* 용매 선택 */
-  .solvent-tabs{display:flex;gap:8px;flex-wrap:wrap;}
-  .solvent-btn{flex:1;min-width:90px;padding:11px 8px;border-radius:9px;border:1px solid var(--line);
-    background:var(--panel-2);color:var(--muted);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;}
-  .solvent-btn:hover{color:var(--text);border-color:#2b3d64;}
-  .solvent-btn.on{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;border-color:transparent;box-shadow:0 3px 12px var(--blue-glow);}
-  .solvent-btn .cnt{font-size:10px;opacity:.75;margin-left:4px;font-weight:600;}
+  /* 용매 선택 (드롭다운) */
+  select#solventSelect{
+    width:100%;padding:13px 12px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel-2);color:var(--text);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;
+    appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:38px;
+  }
+  select#solventSelect:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow);}
+  select#solventSelect option{background:var(--panel);color:var(--text);}
 
   .btn{font-family:inherit;cursor:pointer;border:none;border-radius:11px;padding:13px 18px;font-size:14px;font-weight:800;transition:.15s;color:#fff;}
   .btn-primary{background:linear-gradient(180deg,var(--blue),var(--blue-soft));box-shadow:0 4px 16px var(--blue-glow);width:100%;}
@@ -124,7 +127,7 @@
     <p class="panel-desc">용매를 먼저 고르면, 같은 용매의 도료끼리만 배합합니다. 섞이면 안 되는 다른 용매 도료가 섞이는 것을 방지합니다.</p>
 
     <label>용매 선택 (같은 용매끼리만 배합)</label>
-    <div class="solvent-tabs" id="solventTabs"></div>
+    <select id="solventSelect"></select>
 
     <label style="margin-top:16px">목표 색상</label>
     <input type="color" id="targetColor" value="#c7681f">
@@ -311,34 +314,31 @@ async function loadDB(){
   }
 }
 
-// 용매 선택 탭 생성 (DB에 존재하는 용매만, 각 도료 수 표시)
+// ★ 용매는 DB 로드 여부와 무관하게 항상 드롭다운으로 표시 (락카/수성/에나멜)
+const SOLVENT_ORDER=['lacquer','acrylic','enamel'];
+
 function renderSolventTabs(){
-  const box=$('solventTabs');
-  // DB에 실제 존재하는 용매 순서 (types 정의 순 우선)
-  const present=[];
-  Object.keys(TYPE_LABELS).forEach(t=>{ if(PAINTS.some(p=>p.type===t)) present.push(t); });
-  PAINTS.forEach(p=>{ if(!present.includes(p.type)) present.push(p.type); });
+  const sel=$('solventSelect');
+  if(!CUR_TYPE) CUR_TYPE=SOLVENT_ORDER[0];
 
-  if(present.length===0){ box.innerHTML=''; return; }
-  if(!CUR_TYPE || !present.includes(CUR_TYPE)) CUR_TYPE=present[0];
-
-  box.innerHTML=present.map(t=>{
-    const cnt=PAINTS.filter(p=>p.type===t).length;
+  sel.innerHTML=SOLVENT_ORDER.map(t=>{
+    const cnt=PAINTS.filter(p=>p.type===t).length; // DB 없으면 0
     const label=TYPE_LABELS[t]||t;
-    return `<button class="solvent-btn ${t===CUR_TYPE?'on':''}" data-type="${t}">${escapeHtml(label)}<span class="cnt">${cnt}</span></button>`;
+    return `<option value="${t}" ${t===CUR_TYPE?'selected':''}>${escapeHtml(label)} (${cnt}종)</option>`;
   }).join('');
 
-  box.querySelectorAll('[data-type]').forEach(b=>{
-    b.onclick=()=>{ CUR_TYPE=b.dataset.type; renderSolventTabs(); updateCalcState(); };
-  });
+  sel.onchange=()=>{ CUR_TYPE=sel.value; updateCalcState(); };
   updateCalcState();
 }
 
-// 현재 용매에 도료가 2종 미만이면 계산 버튼 비활성
+// 현재 용매에 도료가 2종 미만이면 계산 버튼 비활성 + 안내
 function updateCalcState(){
   const n=activePaints().length;
-  $('calcBtn').disabled = n<2;
-  $('calcBtn').textContent = n<2 ? `${TYPE_LABELS[CUR_TYPE]||''} 도료가 2종 이상 필요` : '배합 계산 · 결과 추가';
+  const btn=$('calcBtn');
+  btn.disabled = n<2;
+  if(n>=2){ btn.textContent='배합 계산 · 결과 추가'; }
+  else if(PAINTS.length===0){ btn.textContent='도료 DB 로딩 대기 중…'; }
+  else { btn.textContent=`${TYPE_LABELS[CUR_TYPE]||''} 도료가 2종 이상 필요`; }
 }
 
 /* 색상 입력 동기화 */
@@ -547,8 +547,8 @@ $('pdfBtn').onclick=async ()=>{
 };
 
 /* 시작 */
-$('calcBtn').disabled=true;
-loadDB();
+renderSolventTabs();   // ★ DB 로드 전에도 용매 버튼 먼저 표시
+loadDB();              // 이어서 DB 불러와 개수 채움
 renderSaved();
 </script>
 </body>

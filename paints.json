@@ -7,19 +7,22 @@
     "enamel": "에나멜"
   },
   "paints": [
-    { "type": "acrylic", "brand": "타미야", "name": "XF-1 Flat Black", "hex": "#282a2c" },
-    { "type": "acrylic", "brand": "타미야", "name": "XF-2 Flat White", "hex": "#f2f0ea" },
-    { "type": "acrylic", "brand": "타미야", "name": "XF-3 Flat Yellow", "hex": "#f2c40d" },
-    { "type": "acrylic", "brand": "타미야", "name": "XF-7 Flat Red", "hex": "#b3241f" },
-    { "type": "acrylic", "brand": "타미야", "name": "XF-8 Flat Blue", "hex": "#1b4a86" },
-    { "type": "acrylic", "brand": "타미야", "name": "XF-52 Flat Earth", "hex": "#7a5230" },
     { "type": "lacquer", "brand": "군제", "name": "C1 White", "hex": "#f3f1ec" },
     { "type": "lacquer", "brand": "군제", "name": "C2 Black", "hex": "#26282a" },
     { "type": "lacquer", "brand": "군제", "name": "C3 Red", "hex": "#b5241e" },
     { "type": "lacquer", "brand": "군제", "name": "C4 Yellow", "hex": "#f4b400" },
     { "type": "lacquer", "brand": "군제", "name": "C5 Blue", "hex": "#1c4e8c" },
-    { "type": "enamel", "brand": "타미야", "name": "X-1 Black (enamel)", "hex": "#232426" },
+
+    { "type": "acrylic", "brand": "타미야", "name": "XF-2 Flat White", "hex": "#f2f0ea" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-1 Flat Black", "hex": "#282a2c" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-7 Flat Red", "hex": "#b3241f" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-3 Flat Yellow", "hex": "#f2c40d" },
+    { "type": "acrylic", "brand": "타미야", "name": "XF-8 Flat Blue", "hex": "#1b4a86" },
+
     { "type": "enamel", "brand": "타미야", "name": "X-2 White (enamel)", "hex": "#f4f2ed" },
-    { "type": "enamel", "brand": "타미야", "name": "X-7 Red (enamel)", "hex": "#be2a22" }
+    { "type": "enamel", "brand": "타미야", "name": "X-1 Black (enamel)", "hex": "#232426" },
+    { "type": "enamel", "brand": "타미야", "name": "X-7 Red (enamel)", "hex": "#be2a22" },
+    { "type": "enamel", "brand": "타미야", "name": "X-8 Lemon Yellow (enamel)", "hex": "#efc220" },
+    { "type": "enamel", "brand": "타미야", "name": "X-4 Blue (enamel)", "hex": "#1f4f94" }
   ]
 }
