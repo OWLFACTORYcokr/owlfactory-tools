@@ -1,36 +1,148 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e1a">
 <title>OWL FACTORY 몰드 생성</title>
+<meta name="description" content="OWL FACTORY 통합 제작 도구 - 몰드 생성">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./assets/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OWL 도구">
+<meta name="format-detection" content="telephone=no">
+
+<!-- 3D 라이브러리 (STL 분할과 동일 버전) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
 <style>
   :root{
     --bg:#0a0e1a; --panel:#111726; --panel-2:#0d1322;
-    --line:#1e2a44; --text:#e8eef9; --muted:#7f8db0;
-    --blue:#3b82f6; --blue-soft:#1d4ed8; --blue-glow:rgba(59,130,246,.25);
+    --line:#1e2a44; --line-soft:#182238;
+    --text:#e8eef9; --muted:#7f8db0; --muted-2:#5a6a8c;
+    --blue:#3b82f6; --blue-strong:#2563eb; --blue-soft:#1d4ed8;
+    --blue-glow:rgba(59,130,246,.25);
+    --danger:#ef4444; --danger-bg:#2a1015; --ok:#34d399; --warn:#f5b342;
   }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{background:var(--bg);color:var(--text);line-height:1.5;letter-spacing:-0.01em;
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{margin:0;background:var(--bg);color:var(--text);line-height:1.5;letter-spacing:-0.01em;
     font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Malgun Gothic','맑은 고딕',sans-serif;}
-  .wrap{max-width:860px;margin:0 auto;padding:20px 16px 90px;}
+  #owl-app{max-width:860px;margin:0 auto;padding:20px 16px 90px;}
+
+  /* ── 헤더/로고 ── */
   .app-header{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:0 4px;height:28px;}
   .app-logo{font-size:20px;font-weight:900;letter-spacing:.3px;line-height:1;}
-  .app-logo .owl{color:#fff;} .app-logo .fac{color:var(--blue);}
+  .app-logo .owl{color:#fff;}
+  .app-logo .fac{color:var(--blue);}
   .app-sub{font-size:11px;color:var(--muted);margin-left:auto;text-transform:uppercase;letter-spacing:1px;}
-  .tabs{display:flex;gap:8px;background:var(--panel);padding:8px;border-radius:14px;border:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap;}
-  .tab-btn{flex:1;min-width:110px;height:46px;padding:0 10px;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;letter-spacing:-0.01em;transition:all .18s;display:flex;align-items:center;justify-content:center;}
+
+  /* ── 상단 탭 ── */
+  .tabs{display:flex;gap:8px;background:var(--panel);padding:8px;border-radius:14px;
+    border:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap;}
+  .tab-btn{flex:1;min-width:110px;height:46px;padding:0 10px;background:var(--panel-2);color:var(--muted);
+    border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;letter-spacing:-0.01em;
+    transition:all .18s ease;display:flex;align-items:center;justify-content:center;}
   .tab-btn:hover{color:var(--text);border-color:#2b3d64;}
-  .tab-btn.active{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;border-color:transparent;box-shadow:0 4px 16px var(--blue-glow);}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;}
-  .soon{text-align:center;padding:60px 20px;color:var(--muted);}
-  .soon .t{font-size:16px;font-weight:800;color:var(--text);margin-bottom:8px;}
-  .soon .d{font-size:13px;line-height:1.8;}
+  .tab-btn.active{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;border-color:transparent;
+    box-shadow:0 4px 16px var(--blue-glow);}
+
+  /* ── 패널 공통 ── */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;}
+  .panel-title{font-size:14px;font-weight:800;color:var(--text);margin:0 0 6px;}
+  .panel-desc{font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.6;}
+
+  /* ── 드롭존 ── */
+  #drop-zone{border:2px dashed #2b3d64;border-radius:16px;padding:46px 20px;text-align:center;cursor:pointer;
+    background:var(--panel-2);transition:all .25s ease;}
+  #drop-zone:hover{border-color:var(--blue);background:#0f1730;}
+  #drop-zone.dragover{border-color:var(--blue);background:#10203f;transform:scale(1.005);box-shadow:0 0 0 4px var(--blue-glow) inset;}
+  .dz-title{font-size:1.05em;color:var(--text);margin-bottom:6px;font-weight:700;}
+  .dz-sub{font-size:.85em;color:var(--muted);}
+
+  /* ── 상태바 ── */
+  #mold-status{margin-top:12px;font-size:12px;color:var(--muted);min-height:16px;}
+  #mold-status b{color:var(--blue);}
+  #mold-status.err{color:#f0b8b8;}
+  #mold-status.ok{color:var(--ok);}
+
+  /* ── 파일 정보 ── */
+  .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:12px;}
+  .info-box{background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;}
+  .info-box .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;}
+  .info-box .v{font-size:14px;font-weight:700;color:var(--text);}
+  .info-box .v.ok{color:var(--ok);} .info-box .v.warn{color:var(--warn);}
+
+  /* ── 3D 뷰어 ── */
+  #viewer-box{display:none;width:100%;height:440px;background:#060a14;border:1px solid var(--line);
+    border-radius:16px;margin:0 0 16px;position:relative;overflow:hidden;}
+  #viewer-container{width:100%;height:100%;}
+  #viewer-label{position:absolute;top:14px;left:18px;font-size:12px;color:#9dc2ff;margin:0;pointer-events:none;
+    background:rgba(10,14,26,.7);padding:5px 10px;border-radius:7px;}
+  .viewer-hint{position:absolute;bottom:12px;right:16px;font-size:10px;color:var(--muted);margin:0;pointer-events:none;}
+  .view-btns{position:absolute;bottom:12px;left:14px;display:flex;gap:6px;}
+  .view-btn{background:rgba(17,23,38,.85);border:1px solid var(--line);color:var(--muted);padding:5px 10px;
+    border-radius:7px;font-size:11px;cursor:pointer;font-family:inherit;}
+  .view-btn:hover{color:var(--text);border-color:var(--blue);}
+
+  /* ── 파라미터 ── */
+  .params-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(min-width:560px){.params-grid{grid-template-columns:1fr 1fr 1fr;}}
+  .param-box{background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;}
+  .param-box label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.03em;}
+  .param-box input{width:100%;background:transparent;border:none;color:var(--blue);font-size:16px;font-weight:700;outline:none;font-family:inherit;}
+
+  /* ── 토글 ── */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;background:var(--panel-2);
+    border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .toggle-label{font-size:13px;font-weight:600;}
+  .toggle{position:relative;width:42px;height:22px;flex-shrink:0;}
+  .toggle input{opacity:0;width:0;height:0;}
+  .toggle-slider{position:absolute;inset:0;background:var(--bg);border:1px solid var(--line);border-radius:11px;cursor:pointer;transition:.2s;}
+  .toggle-slider:before{content:'';position:absolute;width:16px;height:16px;left:2px;top:2px;background:var(--muted);border-radius:50%;transition:.2s;}
+  .toggle input:checked + .toggle-slider{background:var(--blue);border-color:var(--blue);}
+  .toggle input:checked + .toggle-slider:before{transform:translateX(20px);background:#fff;}
+
+  /* ── 절단축 선택 ── */
+  #axis-sec{margin-top:12px;display:none;}
+  .axis-row{display:flex;gap:8px;}
+  .axis-btn{flex:1;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);
+    color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;text-align:center;transition:all .15s;font-family:inherit;}
+  .axis-btn.on{border-color:var(--blue);color:#9dc2ff;background:#0f1d36;}
+
+  /* ── 버튼 ── */
+  .btn{padding:13px 18px;border-radius:11px;cursor:pointer;font-weight:800;font-size:14px;border:none;transition:all .18s;font-family:inherit;letter-spacing:-0.01em;color:#fff;width:100%;}
+  .btn-primary{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;box-shadow:0 4px 16px var(--blue-glow);}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;filter:none;box-shadow:none;}
+  .btn-ghost{background:var(--panel-2);color:var(--muted);border:1px solid var(--line);}
+  .btn-ghost:hover{color:var(--text);border-color:#2b3d64;}
+  .btn-row{display:flex;gap:10px;margin-top:12px;}
+
+  /* ── 내보내기 ── */
+  .export-input{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;
+    padding:11px 12px;color:var(--text);font-size:14px;outline:none;font-family:inherit;}
+  .export-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow);}
+
+  /* ── 스피너 ── */
+  #spinner{display:none;position:absolute;inset:0;background:rgba(6,10,20,.8);align-items:center;justify-content:center;
+    flex-direction:column;gap:14px;z-index:50;}
+  #spinner.show{display:flex;}
+  .spin{width:38px;height:38px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #spin-msg{color:var(--muted);font-size:13px;}
+
+  .hidden{display:none !important;}
+  canvas{display:block !important;}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="owl-app">
+
   <div class="app-header">
     <div class="app-logo"><span class="owl">OWL</span> <span class="fac">FACTORY</span></div>
     <div class="app-sub">몰드 생성</div>
@@ -44,10 +156,396 @@
     <button class="tab-btn" onclick="location.href='./paint-db.html'">도료 DB</button>
   </div>
 
-  <div class="panel"><div class="soon">
-    <div class="t">몰드 틀 STL 생성기</div>
-    <div class="d">준비 중입니다.<br>기능이 완성되면 이 화면에 추가됩니다.</div>
-  </div></div>
+  <!-- 업로드 -->
+  <div class="panel">
+    <p class="panel-title">STL 업로드</p>
+    <div id="drop-zone">
+      <div class="dz-title">STL 업로드</div>
+      <div class="dz-sub">드래그 또는 클릭</div>
+      <input type="file" id="file-input" accept=".stl" class="hidden">
+    </div>
+    <div id="mold-status"></div>
+    <div class="info-grid hidden" id="info-grid"></div>
+  </div>
+
+  <!-- 3D 뷰어 -->
+  <div id="viewer-box">
+    <div id="viewer-container"></div>
+    <p id="viewer-label">미선택</p>
+    <p class="viewer-hint">회전 · 확대</p>
+    <div class="view-btns">
+      <button class="view-btn" onclick="setView('top')">탑</button>
+      <button class="view-btn" onclick="setView('front')">정면</button>
+      <button class="view-btn" onclick="setView('side')">측면</button>
+      <button class="view-btn" onclick="resetCam()">초기화</button>
+    </div>
+    <div id="spinner"><div class="spin"></div><p id="spin-msg">처리 중…</p></div>
+  </div>
+
+  <!-- 파라미터 -->
+  <div class="panel hidden" id="param-panel">
+    <p class="panel-title">몰드 설정</p>
+    <div class="params-grid">
+      <div class="param-box"><label>실루엣 여유</label><input type="number" id="p-sil" value="7.5" step="0.5" min="0"></div>
+      <div class="param-box"><label>외벽 두께</label><input type="number" id="p-wall" value="3" step="0.5" min="1"></div>
+      <div class="param-box"><label>상단 여유</label><input type="number" id="p-top" value="7.5" step="0.5" min="0"></div>
+      <div class="param-box"><label>하단 여유</label><input type="number" id="p-bot" value="5" step="0.5" min="0"></div>
+      <div class="param-box"><label>단 돌출</label><input type="number" id="p-flange" value="10" step="0.5" min="0"></div>
+      <div class="param-box"><label>분리 간격</label><input type="number" id="p-sep" value="5" step="0.5" min="0"></div>
+    </div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">몰드 2분할</span>
+      <label class="toggle"><input type="checkbox" id="split-chk"><span class="toggle-slider"></span></label>
+    </div>
+
+    <div id="axis-sec">
+      <div class="axis-row">
+        <div class="axis-btn on" id="ax-auto" data-ax="auto">자동</div>
+        <div class="axis-btn" id="ax-x" data-ax="x">X축</div>
+        <div class="axis-btn" id="ax-y" data-ax="y">Y축</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="gen-btn">몰드 생성</button>
+    </div>
+  </div>
+
+  <!-- 내보내기 -->
+  <div class="panel hidden" id="export-panel">
+    <p class="panel-title">STL 내보내기</p>
+    <input class="export-input" type="text" id="exp-name" value="mold_output" style="margin-bottom:12px;">
+    <button class="btn btn-primary" id="export-btn">STL 저장</button>
+  </div>
+
 </div>
+
+<!-- ============================================================
+     몰드 생성 로직 (mold_logic.py 이식) — three.js + Manifold
+     ============================================================ -->
+<script type="module">
+import Module from 'https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js';
+
+const $=id=>document.getElementById(id);
+
+/* ── Manifold 준비 ── */
+let wasm=null, Manifold=null;
+async function ensureManifold(){
+  if(wasm) return;
+  wasm = await Module({ locateFile:()=> 'https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.wasm' });
+  wasm.setup();
+  Manifold = wasm.Manifold;
+}
+
+/* ── 상태 ── */
+let currentMesh=null;     // three.js geometry (원본, Z-up 원좌표)
+let currentBounds=null;   // {min:[x,y,z], max:[x,y,z]}
+let resultManifold=null;  // 생성된 몰드 (내보내기용)
+let splitAxis='auto';
+
+function setStatus(msg,cls=''){ const s=$('mold-status'); s.textContent=msg; s.className=cls; }
+function spin(show,msg='처리 중…'){ $('spin-msg').textContent=msg; $('spinner').className=show?'show':''; }
+
+/* ============================================================
+   three.js 뷰어
+   ============================================================ */
+let scene,camera,renderer,controls,viewMesh,moldMeshes=[],vwInited=false;
+function initViewer(){
+  const c=$('viewer-container');
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x060a14);
+  const w=c.clientWidth||800,h=c.clientHeight||440;
+  camera=new THREE.PerspectiveCamera(45,w/h,0.1,1000000);
+  camera.position.set(200,200,300);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(w,h); renderer.setPixelRatio(window.devicePixelRatio);
+  c.appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff,0.6));
+  const d1=new THREE.DirectionalLight(0xffffff,0.85); d1.position.set(1,2,3); scene.add(d1);
+  const d2=new THREE.DirectionalLight(0x88aaff,0.35); d2.position.set(-2,-1,-2); scene.add(d2);
+  scene.add(new THREE.GridHelper(2000,80,0x1e2a44,0x152036));
+  controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enableDamping=true;
+  (function anim(){ if(!renderer)return; requestAnimationFrame(anim); controls.update(); renderer.render(scene,camera); })();
+  window.addEventListener('resize',()=>{ if(!renderer)return; const c2=$('viewer-container');
+    if(c2.clientWidth&&c2.clientHeight){ camera.aspect=c2.clientWidth/c2.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(c2.clientWidth,c2.clientHeight);} });
+  vwInited=true;
+}
+function fitCam(center,size){ const c=new THREE.Vector3(...center),d=size*2;
+  camera.position.set(c.x+d*.5,c.y+d*.5,c.z+d*.7); controls.target.copy(c); controls.update(); }
+window.resetCam=function(){ if(viewMesh){ const b=new THREE.Box3().setFromObject(viewMesh);
+  const c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()).length(); fitCam(c.toArray(),s);} };
+window.setView=function(v){ const t=controls.target,d=camera.position.distanceTo(t);
+  if(v==='top')camera.position.set(t.x,t.y+d,t.z+0.01);
+  if(v==='front')camera.position.set(t.x,t.y,t.z+d);
+  if(v==='side')camera.position.set(t.x+d,t.y,t.z); controls.update(); };
+
+// three.js geometry를 Z-up→Y-up 변환 후 바닥맞춤해 보여주기
+function showGeometry(geo,color,opacity,isOrig){
+  const g=geo.clone();
+  g.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI/2)); // Z-up → Y-up
+  g.computeBoundingBox();
+  g.translate(0,-g.boundingBox.min.y,0);
+  const mat=new THREE.MeshPhongMaterial({color,shininess:45,
+    opacity:opacity??1,transparent:(opacity??1)<1,side:THREE.DoubleSide});
+  return new THREE.Mesh(g,mat);
+}
+function showModelOnly(geo){
+  clearViewer();
+  viewMesh=showGeometry(geo,0xccccdd,1,true);
+  scene.add(viewMesh);
+  const b=new THREE.Box3().setFromObject(viewMesh);
+  fitCam(b.getCenter(new THREE.Vector3()).toArray(), b.getSize(new THREE.Vector3()).length());
+}
+function clearViewer(){
+  if(viewMesh){ scene.remove(viewMesh); viewMesh=null; }
+  moldMeshes.forEach(m=>scene.remove(m)); moldMeshes=[];
+}
+
+/* ============================================================
+   업로드 → Manifold solid 변환
+   ============================================================ */
+const dz=$('drop-zone'), fi=$('file-input');
+dz.onclick=()=>fi.click();
+fi.onchange=e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); fi.value=''; };
+dz.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();dz.classList.add('dragover');});
+dz.addEventListener('dragleave',e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('dragover');});
+dz.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('dragover');
+  if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>e.preventDefault());
+
+async function handleFile(file){
+  if(!file.name.toLowerCase().endsWith('.stl')){ alert('STL 파일만 가능합니다'); return; }
+  $('viewer-box').style.display='block';
+  if(!vwInited) initViewer();
+  setStatus('분석 중…'); spin(true,'파일 분석 중…');
+  try{
+    await ensureManifold();
+    const buf=await file.arrayBuffer();
+    const geo=new THREE.STLLoader().parse(buf);
+    currentMesh=geo;
+
+    // 바운딩박스 계산
+    geo.computeBoundingBox();
+    const bb=geo.boundingBox;
+    currentBounds={ min:[bb.min.x,bb.min.y,bb.min.z], max:[bb.max.x,bb.max.y,bb.max.z] };
+    const size=[bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z];
+    const tri=geo.attributes.position.count/3;
+
+    // 밀폐 여부 참고 표시 (몰드 생성은 투영 방식이라 비밀폐여도 가능)
+    const watertight = checkWatertight(geo);
+    showInfo(size, tri, watertight);
+
+    showModelOnly(geo);
+    $('param-panel').classList.remove('hidden');
+    $('export-panel').classList.add('hidden');
+    resultManifold=null;
+    $('exp-name').value=file.name.replace(/\.stl$/i,'')+'_mold';
+    setStatus('업로드 완료','ok');
+  }catch(err){
+    console.error(err);
+    setStatus('분석 실패 · '+err.message,'err');
+  }finally{ spin(false); }
+}
+
+function showInfo(size,tri,watertight){
+  const g=$('info-grid'); g.classList.remove('hidden');
+  g.innerHTML=`
+    <div class="info-box"><div class="k">X</div><div class="v">${size[0].toFixed(1)}</div></div>
+    <div class="info-box"><div class="k">Y</div><div class="v">${size[1].toFixed(1)}</div></div>
+    <div class="info-box"><div class="k">Z</div><div class="v">${size[2].toFixed(1)}</div></div>
+    <div class="info-box"><div class="k">면</div><div class="v">${tri.toLocaleString()}</div></div>
+    <div class="info-box"><div class="k">밀폐</div><div class="v ${watertight?'ok':'warn'}">${watertight?'정상':'비밀폐'}</div></div>`;
+}
+
+// 밀폐 여부 간이 판정 (모든 모서리가 정확히 2번 공유되면 닫힘)
+function checkWatertight(geo){
+  const pos=geo.attributes.position.array;
+  const triCount=pos.length/9;
+  if(triCount>200000) return null; // 너무 크면 생략
+  const f=1000, map=new Map(), idx=new Uint32Array(triCount*3);
+  const key=(x,y,z)=>Math.round(x*f)+'_'+Math.round(y*f)+'_'+Math.round(z*f);
+  let vn=0;
+  for(let t=0;t<triCount;t++) for(let k=0;k<3;k++){
+    const o=t*9+k*3, kk=key(pos[o],pos[o+1],pos[o+2]);
+    let vi=map.get(kk); if(vi===undefined){vi=vn++;map.set(kk,vi);} idx[t*3+k]=vi;
+  }
+  const edge=new Map();
+  for(let t=0;t<triCount;t++){
+    const a=idx[t*3],b=idx[t*3+1],c=idx[t*3+2];
+    for(const [u,v] of [[a,b],[b,c],[c,a]]){
+      const e=u<v?u+'_'+v:v+'_'+u; edge.set(e,(edge.get(e)||0)+1);
+    }
+  }
+  for(const cnt of edge.values()) if(cnt!==2) return false;
+  return true;
+}
+
+// 원본 삼각형을 XY로 투영해 탑뷰 실루엣(CrossSection) 생성 — 비밀폐여도 동작
+function silhouetteFromGeometry(geo){
+  const pos=geo.attributes.position.array;
+  const triCount=pos.length/9;
+  const sections=[];
+  for(let t=0;t<triCount;t++){
+    const o=t*9;
+    const p=[[pos[o],pos[o+1]],[pos[o+3],pos[o+4]],[pos[o+6],pos[o+7]]];
+    const area=Math.abs((p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[2][0]-p[0][0])*(p[1][1]-p[0][1]));
+    if(area<1e-6) continue;
+    try{ sections.push(new wasm.CrossSection([p])); }catch(e){}
+  }
+  if(sections.length===0) return null;
+  return wasm.CrossSection.union(sections);
+}
+
+/* ============================================================
+   몰드 생성 (mold_logic.py generate_mold 이식)
+   ============================================================ */
+$('split-chk').onchange=()=>{ $('axis-sec').style.display=$('split-chk').checked?'block':'none'; };
+document.querySelectorAll('.axis-btn').forEach(b=>b.onclick=()=>{
+  splitAxis=b.dataset.ax;
+  document.querySelectorAll('.axis-btn').forEach(x=>x.classList.toggle('on',x===b));
+});
+
+$('gen-btn').onclick=async()=>{
+  if(!currentMesh){ alert('먼저 STL을 업로드하세요'); return; }
+  spin(true,'몰드 생성 중…'); setStatus('몰드 생성 중…');
+  await new Promise(r=>setTimeout(r,30));
+  try{
+    const P={
+      silOffset:+$('p-sil').value, wallThk:+$('p-wall').value,
+      topClear:+$('p-top').value, botClear:+$('p-bot').value,
+      flangeExt:+$('p-flange').value, separation:+$('p-sep').value,
+      split:$('split-chk').checked, axis:splitAxis,
+    };
+    const parts=generateMold(currentMesh,currentBounds,P);
+    resultManifold = parts.length>1 ? parts[0].add(parts[1]) : parts[0];
+
+    // 뷰어에 몰드(반투명)+원본 겹쳐 표시
+    clearViewer();
+    const cols=[0x4f8ef7,0xf7a94f];
+    parts.forEach((p,i)=>{
+      const g=manifoldToGeometry(p);
+      const m=showGeometry(g,cols[i%2],0.5,false);
+      scene.add(m); moldMeshes.push(m);
+    });
+    // 원본도 희미하게
+    viewMesh=showGeometry(currentMesh,0xdddde5,0.95,true); scene.add(viewMesh);
+    window.resetCam();
+
+    $('export-panel').classList.remove('hidden');
+    setStatus('몰드 생성 완료','ok');
+  }catch(err){
+    console.error(err);
+    setStatus('생성 실패 · '+err.message,'err');
+  }finally{ spin(false); }
+};
+
+function generateMold(geo,bounds,P){
+  const minZ=bounds.min[2], maxZ=bounds.max[2];
+  const modelH=maxZ-minZ;
+  const totalH=modelH+P.topClear+P.botClear;
+  const wallBottomZ=minZ-P.botClear;
+
+  // 1) 실루엣 추출 (삼각형 XY 투영 합집합) — 비밀폐 STL도 동작
+  let sil=silhouetteFromGeometry(geo);
+  if(!sil || sil.isEmpty()){
+    // fallback: 바운딩박스 실루엣
+    const dx=bounds.max[0]-bounds.min[0], dy=bounds.max[1]-bounds.min[1];
+    sil = wasm.CrossSection.square([dx,dy],true).translate([(bounds.min[0]+bounds.max[0])/2,(bounds.min[1]+bounds.max[1])/2]);
+  }
+
+  // 2) 오프셋 → 안벽/바깥벽/플랜지 (join_style=Miter 로 py와 동일)
+  const moldInner = sil.offset(P.silOffset,'Miter');
+  const moldOuter = sil.offset(P.silOffset+P.wallThk,'Miter');
+  const wallRing  = moldOuter.subtract(moldInner);
+  const flangeOut = sil.offset(P.silOffset+P.wallThk+P.flangeExt,'Miter');
+  const flangeRing= flangeOut.subtract(moldOuter);
+
+  // 3) extrude
+  const wallSolid   = Manifold.extrude(wallRing,totalH).translate([0,0,wallBottomZ]);
+  const flangeSolid = Manifold.extrude(flangeRing,P.wallThk).translate([0,0,wallBottomZ]);
+
+  // 4) 병합
+  const moldBody = wallSolid.add(flangeSolid);
+
+  if(!P.split) return [moldBody];
+
+  // 5) 2분할
+  const mb=moldBody.boundingBox();
+  const dx=mb.max[0]-mb.min[0], dy=mb.max[1]-mb.min[1];
+  const cutAxis = P.axis==='auto' ? (dx>=dy?'x':'y') : P.axis;
+  const cx=(mb.min[0]+mb.max[0])/2, cy=(mb.min[1]+mb.max[1])/2;
+  const sep=P.separation/2;
+
+  let a,b;
+  if(cutAxis==='x'){
+    // Y 평면 기준 가르기 (normal Y) — py와 동일: cut_axis x → plane_normal Y
+    a=moldBody.trimByPlane([0, 1,0], cy).translate([0, sep,0]);
+    b=moldBody.trimByPlane([0,-1,0],-cy).translate([0,-sep,0]);
+  }else{
+    a=moldBody.trimByPlane([ 1,0,0], cx).translate([ sep,0,0]);
+    b=moldBody.trimByPlane([-1,0,0],-cx).translate([-sep,0,0]);
+  }
+  return [a,b];
+}
+
+/* ── Manifold solid → three.js geometry ── */
+function manifoldToGeometry(m){
+  const mesh=m.getMesh();
+  const g=new THREE.BufferGeometry();
+  // vertProperties: [x,y,z,...] numProp 간격
+  const np=mesh.numProp, vp=mesh.vertProperties, tv=mesh.triVerts;
+  const verts=new Float32Array(mesh.numVert*3);
+  for(let i=0;i<mesh.numVert;i++){ verts[i*3]=vp[i*np]; verts[i*3+1]=vp[i*np+1]; verts[i*3+2]=vp[i*np+2]; }
+  g.setAttribute('position',new THREE.BufferAttribute(verts,3));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(tv),1));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* ============================================================
+   STL 내보내기 (export_stl 이식 — Z-up 원좌표 유지)
+   ============================================================ */
+$('export-btn').onclick=()=>{
+  if(!resultManifold){ alert('먼저 몰드를 생성하세요'); return; }
+  let name=($('exp-name').value||'mold_output').replace(/\.stl$/i,'');
+  const mesh=resultManifold.getMesh();
+  const stl=meshToBinarySTL(mesh);
+  const blob=new Blob([stl],{type:'application/octet-stream'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=name+'.stl';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  setStatus('저장 완료','ok');
+};
+
+function meshToBinarySTL(mesh){
+  const nTri=mesh.numTri, np=mesh.numProp, vp=mesh.vertProperties, tv=mesh.triVerts;
+  const buf=new ArrayBuffer(84+nTri*50);
+  const dv=new DataView(buf);
+  dv.setUint32(80,nTri,true);
+  let off=84;
+  for(let t=0;t<nTri;t++){
+    const a=tv[t*3],b=tv[t*3+1],c=tv[t*3+2];
+    const ax=vp[a*np],ay=vp[a*np+1],az=vp[a*np+2];
+    const bx=vp[b*np],by=vp[b*np+1],bz=vp[b*np+2];
+    const cx=vp[c*np],cy=vp[c*np+1],cz=vp[c*np+2];
+    let nx=(by-ay)*(cz-az)-(bz-az)*(cy-ay);
+    let ny=(bz-az)*(cx-ax)-(bx-ax)*(cz-az);
+    let nz=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+    const L=Math.hypot(nx,ny,nz)||1; nx/=L;ny/=L;nz/=L;
+    dv.setFloat32(off,nx,true);dv.setFloat32(off+4,ny,true);dv.setFloat32(off+8,nz,true);off+=12;
+    dv.setFloat32(off,ax,true);dv.setFloat32(off+4,ay,true);dv.setFloat32(off+8,az,true);off+=12;
+    dv.setFloat32(off,bx,true);dv.setFloat32(off+4,by,true);dv.setFloat32(off+8,bz,true);off+=12;
+    dv.setFloat32(off,cx,true);dv.setFloat32(off+4,cy,true);dv.setFloat32(off+8,cz,true);off+=12;
+    dv.setUint16(off,0,true);off+=2;
+  }
+  return buf;
+}
+
+/* ── 서비스워커 ── */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
 </body>
 </html>
