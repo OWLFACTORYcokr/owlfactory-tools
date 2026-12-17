@@ -195,13 +195,22 @@
         </div>
       `).join('');
 
+      const allChecked = g.parts.length > 0 && g.parts.every(p => p.checked);
+      // 덩어리 목록 맨 위 첫 줄: 전체선택
+      const selectAllRow = `
+        <div class="part-row select-all-row">
+          <input type="checkbox" class="part-chk group-all-chk" data-group="${g.id}" ${allChecked ? 'checked' : ''}>
+          <span class="part-name select-all-label">전체 선택</span>
+          <span class="part-meta"></span>
+          <span></span>
+        </div>`;
       box.innerHTML = `
         <div class="group-head">
           <span class="gname" title="${g.srcName}">${g.srcName}</span>
           <span class="gcount">${g.parts.length}개 덩어리</span>
           <button class="gdel" data-delgroup="${g.id}">삭제</button>
         </div>
-        <div class="group-body">${partsHtml}</div>
+        <div class="group-body">${selectAllRow}${partsHtml}</div>
       `;
       wrap.appendChild(box);
     });
@@ -214,6 +223,21 @@
       chk.onchange = () => {
         const id = +chk.dataset.part;
         groups.forEach(g => g.parts.forEach(p => { if (p.id === id) p.checked = chk.checked; }));
+        syncGroupAllChk();
+        updateCounts();
+      };
+    });
+    // 묶음별 전체 선택/해제
+    wrap.querySelectorAll('.group-all-chk').forEach(chk => {
+      chk.onchange = () => {
+        const gid = +chk.dataset.group;
+        const g = groups.find(x => x.id === gid);
+        if (g) g.parts.forEach(p => { p.checked = chk.checked; });
+        // 해당 묶음의 개별 체크박스도 즉시 반영
+        wrap.querySelectorAll(`.part-chk`).forEach(pc => {
+          const pid = +pc.dataset.part;
+          if (g && g.parts.some(p => p.id === pid)) pc.checked = chk.checked;
+        });
         updateCounts();
       };
     });
@@ -233,6 +257,15 @@
     refreshActiveHighlight();
     document.getElementById('action-panel').classList.toggle('hidden', groups.length === 0);
     updateCounts();
+  }
+
+  // 각 묶음의 "전체" 체크박스를, 그 묶음 덩어리들의 상태에 맞춰 갱신
+  function syncGroupAllChk() {
+    document.querySelectorAll('.group-all-chk').forEach(chk => {
+      const gid = +chk.dataset.group;
+      const g = groups.find(x => x.id === gid);
+      if (g) chk.checked = g.parts.length > 0 && g.parts.every(p => p.checked);
+    });
   }
 
   function updateCounts() {
@@ -421,13 +454,5 @@
   window.addEventListener('drop', e => e.preventDefault());
 
   document.getElementById('download-btn').onclick = downloadChecked;
-
-  document.getElementById('toggle-all-btn').onclick = () => {
-    let total = 0, sel = 0;
-    groups.forEach(g => g.parts.forEach(p => { total++; if (p.checked) sel++; }));
-    const next = !(sel === total); // 전부 선택돼 있으면 해제, 아니면 전체 선택
-    groups.forEach(g => g.parts.forEach(p => { p.checked = next; }));
-    render();
-  };
 
 })();

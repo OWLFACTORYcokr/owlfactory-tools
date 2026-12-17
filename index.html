@@ -92,6 +92,9 @@
     background:#0b1222;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;transition:all .15s;}
   .part-row:hover{border-color:#2b3d64;}
   .part-row.active{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-glow);}
+  /* 전체 선택 행 (각 파일 덩어리 목록 맨 위) */
+  .part-row.select-all-row{background:#0f1d36;border-color:#27406e;}
+  .select-all-label{color:#9dc2ff !important;font-weight:800 !important;cursor:default !important;}
   .part-chk{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;}
   .part-name{font-size:13px;color:var(--text);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .part-name .vtag{font-size:10px;color:var(--blue);margin-left:6px;font-weight:600;}
@@ -172,7 +175,6 @@
     <div class="panel hidden" id="action-panel">
       <div class="action-bar">
         <div class="action-info">저장 대상 <b id="sel-count">0</b>개 / 전체 <span id="all-count">0</span>개</div>
-        <button class="btn btn-ghost" id="toggle-all-btn">전체 선택/해제</button>
         <button class="btn btn-primary" id="download-btn">체크된 STL 저장</button>
       </div>
       <p class="panel-desc" style="margin:14px 0 0;">저장 시 폴더를 직접 지정할 수 있습니다. (Chrome·Edge 권장 / 그 외 브라우저는 ZIP으로 저장)</p>
