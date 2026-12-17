@@ -39,33 +39,32 @@
     --danger:#ef4444;
     --danger-bg:#2a1015;
   }
-  *{box-sizing:border-box;}
-  html,body{margin:0;background:var(--bg);color:var(--text);
-    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;}
-  #owl-app{max-width:1000px;margin:0 auto;padding:20px;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{margin:0;background:var(--bg);color:var(--text);line-height:1.5;letter-spacing:-0.01em;
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Malgun Gothic','맑은 고딕',sans-serif;}
+  #owl-app{max-width:860px;margin:0 auto;padding:20px 16px 90px;}
 
   /* ── 헤더/로고 ── */
-  .app-header{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding:0 4px;}
-  .app-logo{font-size:20px;font-weight:900;letter-spacing:.5px;}
+  .app-header{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:0 4px;height:28px;}
+  .app-logo{font-size:20px;font-weight:900;letter-spacing:.3px;line-height:1;}
   .app-logo .owl{color:#fff;}
   .app-logo .fac{color:var(--blue);}
   .app-sub{font-size:11px;color:var(--muted);margin-left:auto;text-transform:uppercase;letter-spacing:1px;}
 
   /* ── 상단 탭 ── */
   .tabs{display:flex;gap:8px;background:var(--panel);padding:8px;border-radius:14px;
-    border:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap;}
-  .tab-btn{flex:1;min-width:120px;padding:12px 10px;background:var(--panel-2);color:var(--muted);
-    border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;
-    transition:all .18s ease;display:flex;align-items:center;justify-content:center;gap:7px;}
+    border:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap;}
+  .tab-btn{flex:1;min-width:110px;height:46px;padding:0 10px;background:var(--panel-2);color:var(--muted);
+    border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;letter-spacing:-0.01em;
+    transition:all .18s ease;display:flex;align-items:center;justify-content:center;}
   .tab-btn:hover{color:var(--text);border-color:#2b3d64;}
   .tab-btn.active{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;border-color:transparent;
     box-shadow:0 4px 16px var(--blue-glow);}
-  .tab-ico{font-size:15px;}
 
   /* ── 패널 공통 ── */
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;}
-  .panel-title{font-size:13px;font-weight:800;color:var(--text);margin:0 0 4px;}
-  .panel-desc{font-size:12px;color:var(--muted);margin:0 0 16px;line-height:1.6;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;}
+  .panel-title{font-size:14px;font-weight:800;color:var(--text);margin:0 0 6px;}
+  .panel-desc{font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.6;}
 
   /* ── 드롭존 ── */
   #drop-zone{border:2px dashed #2b3d64;border-radius:16px;padding:46px 20px;text-align:center;cursor:pointer;
@@ -113,7 +112,7 @@
   .action-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
   .action-info{flex:1;font-size:12px;color:var(--muted);min-width:140px;}
   .action-info b{color:var(--blue);}
-  .btn{padding:14px 20px;border-radius:12px;cursor:pointer;font-weight:800;font-size:14px;border:none;transition:all .18s;}
+  .btn{padding:13px 18px;border-radius:11px;cursor:pointer;font-weight:800;font-size:14px;border:none;transition:all .18s;font-family:inherit;letter-spacing:-0.01em;color:#fff;}
   .btn-primary{background:linear-gradient(180deg,var(--blue),var(--blue-soft));color:#fff;box-shadow:0 4px 16px var(--blue-glow);}
   .btn-primary:hover{filter:brightness(1.08);}
   .btn-primary:disabled{opacity:.4;cursor:not-allowed;filter:none;box-shadow:none;}
@@ -140,10 +139,10 @@
 
   <!-- 상단 탭 (페이지 이동 방식) -->
   <div class="tabs">
-    <button class="tab-btn active" onclick="location.href='./index.html'"><span class="tab-ico">✂️</span>STL 분할</button>
-    <button class="tab-btn" onclick="location.href='./mold.html'"><span class="tab-ico">🧊</span>몰드 생성</button>
-    <button class="tab-btn" onclick="location.href='./paint-mixer.html'"><span class="tab-ico">🎨</span>도료 제조</button>
-    <button class="tab-btn" onclick="location.href='./paint-db.html'"><span class="tab-ico">📚</span>도료 DB</button>
+    <button class="tab-btn active" onclick="location.href='./index.html'">STL 분할</button>
+    <button class="tab-btn" onclick="location.href='./mold.html'">몰드 생성</button>
+    <button class="tab-btn" onclick="location.href='./paint-mixer.html'">도료 제조</button>
+    <button class="tab-btn" onclick="location.href='./paint-db.html'">도료 DB</button>
   </div>
 
   <!-- ===== STL 분할 ===== -->
@@ -203,7 +202,7 @@
 
     const btn = document.createElement('button');
     btn.id = 'owl-install-btn';
-    btn.textContent = '⬇ 앱으로 설치';
+    btn.textContent = '앱으로 설치';
     btn.style.cssText = [
       'position:fixed','right:16px','bottom:16px','z-index:9999','display:none',
       'padding:12px 18px','border:none','border-radius:12px','cursor:pointer',
