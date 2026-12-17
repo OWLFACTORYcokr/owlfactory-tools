@@ -189,9 +189,9 @@
       const partsHtml = g.parts.map(p => `
         <div class="part-row" data-part="${p.id}">
           <input type="checkbox" class="part-chk" data-part="${p.id}" ${p.checked ? 'checked' : ''}>
-          <span class="part-name" data-view="${p.id}">${p.name}.stl <span class="vtag">▶ 형상 보기</span></span>
+          <span class="part-name" data-view="${p.id}">${p.name}.stl</span>
           <span class="part-meta">${p.size.x.toFixed(0)}×${p.size.y.toFixed(0)}×${p.size.z.toFixed(0)}mm · ${p.triCount.toLocaleString()} tri</span>
-          <button class="part-view-btn" data-view="${p.id}">3D 보기</button>
+          <button class="part-view-btn" data-view="${p.id}">3D</button>
         </div>
       `).join('');
 
@@ -207,7 +207,7 @@
       box.innerHTML = `
         <div class="group-head">
           <span class="gname" title="${g.srcName}">${g.srcName}</span>
-          <span class="gcount">${g.parts.length}개 덩어리</span>
+          <span class="gcount">${g.parts.length}개</span>
           <button class="gdel" data-delgroup="${g.id}">삭제</button>
         </div>
         <div class="group-body">${selectAllRow}${partsHtml}</div>
@@ -290,7 +290,7 @@
           const geometry = new THREE.STLLoader().parse(e.target.result);
           comps = splitIntoComponents(geometry);
         } catch (err) {
-          alert(`[분석 실패] ${file.name}\n파일을 읽는 중 오류가 발생했습니다.`);
+          alert(`분석 실패 · ${file.name}`);
           resolve();
           return;
         }
@@ -319,10 +319,10 @@
     const arr = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.stl'));
     if (arr.length === 0) return;
     const status = document.getElementById('split-status');
-    status.innerText = `분석 중... (${arr.length}개 파일)`;
+    status.innerText = `분석 중…`;
 
     for (let i = 0; i < arr.length; i++) {
-      status.innerText = `분석 중... (${i + 1}/${arr.length}) ${arr[i].name}`;
+      status.innerText = `분석 중… ${i + 1}/${arr.length}`;
       // UI가 멈추지 않도록 한 틱 양보
       await new Promise(r => setTimeout(r, 0));
       await processFile(arr[i]);
@@ -331,7 +331,7 @@
 
     let totalParts = 0;
     groups.forEach(g => totalParts += g.parts.length);
-    status.innerText = `완료 · 파일 ${groups.length}종 / 덩어리 ${totalParts}개`;
+    status.innerText = `완료 · ${groups.length}종 / ${totalParts}개`;
   }
 
   // ───────────────────────── STL 바이너리 내보내기 ─────────────────────────
@@ -394,7 +394,7 @@
   // ───────────────────────── 저장 ─────────────────────────
   async function downloadChecked() {
     const items = collectChecked();
-    if (items.length === 0) { alert('저장할 덩어리를 선택해주세요.'); return; }
+    if (items.length === 0) { alert('지정 선택'); return; }
 
     // 1순위: File System Access API (폴더 지정 저장) — Chrome/Edge
     if (window.showDirectoryPicker) {
@@ -407,7 +407,7 @@
           await ws.close();
         }
         document.getElementById('split-status').innerText =
-          `저장 완료 · ${items.length}개 파일을 지정 폴더에 저장했습니다.`;
+          `저장 완료 · ${items.length}개`;
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return; // 사용자가 폴더 선택 취소
@@ -431,9 +431,9 @@
       a.remove();
       URL.revokeObjectURL(url);
       document.getElementById('split-status').innerText =
-        `저장 완료 · ${items.length}개 파일을 ZIP으로 저장했습니다.`;
+        `저장 완료 · ${items.length}개 (ZIP)`;
     } catch (err) {
-      alert('저장 중 오류가 발생했습니다.');
+      alert('저장 실패');
     }
   }
 
