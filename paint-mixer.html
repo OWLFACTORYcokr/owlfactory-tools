@@ -122,24 +122,23 @@
 
   <!-- 목표색 지정 -->
   <div class="panel">
-    <div class="panel-title"><span class="num">01</span>목표 색상 지정</div>
-    <p class="panel-desc">용매를 먼저 고르면, 같은 용매의 도료끼리만 배합합니다. 섞이면 안 되는 다른 용매 도료가 섞이는 것을 방지합니다.</p>
+    <div class="panel-title">목표 색상</div>
 
-    <label>용매 선택 (같은 용매끼리만 배합)</label>
+    <label>용매</label>
     <select id="solventSelect"></select>
 
-    <label style="margin-top:16px">목표 색상</label>
+    <label style="margin-top:16px">색상</label>
     <input type="color" id="targetColor" value="#c7681f">
     <div class="hexrow">
       <div>
-        <label>HEX 코드 직접 입력</label>
+        <label>HEX</label>
         <input type="text" id="targetHex" value="#c7681f" placeholder="#rrggbb" maxlength="7">
       </div>
     </div>
     <div style="margin-top:16px">
-      <button class="btn btn-primary" id="calcBtn">배합 계산 · 결과 추가</button>
+      <button class="btn btn-primary" id="calcBtn">배합 계산</button>
     </div>
-    <div class="db-status" id="dbStatus">도료 DB 불러오는 중…</div>
+    <div class="db-status" id="dbStatus">로딩…</div>
   </div>
 
   <!-- 저장된 조색 결과들 -->
@@ -150,8 +149,8 @@
     </div>
     <div id="results"></div>
     <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
-      <button class="btn btn-ghost" id="toggleAllBtn" style="flex:1;">전체 선택/해제</button>
-      <button class="btn btn-primary" id="pdfBtn" style="flex:2;">체크한 색 PDF 저장</button>
+      <button class="btn btn-ghost" id="toggleAllBtn" style="flex:1;">전체 선택</button>
+      <button class="btn btn-primary" id="pdfBtn" style="flex:2;">PDF 저장</button>
     </div>
   </div>
 
@@ -304,11 +303,11 @@ async function loadDB(){
     renderSolventTabs();
     const s=$('dbStatus');
     s.className='db-status';
-    s.innerHTML=`도료 DB 로드 완료 · <b>${PAINTS.length}종</b>${DB_VERSION?` (버전 ${escapeHtml(DB_VERSION)})`:''}`;
+    s.innerHTML=`연결됨 · <b>${PAINTS.length}종</b>`;
   }catch(e){
     const s=$('dbStatus');
     s.className='db-status err';
-    s.innerHTML='도료 DB를 불러오지 못했습니다. <b>paints.json</b>이 같은 폴더에 있는지 확인하세요.';
+    s.innerHTML='불러오기 실패';
     $('calcBtn').disabled=true;
   }
 }
@@ -335,9 +334,9 @@ function updateCalcState(){
   const n=activePaints().length;
   const btn=$('calcBtn');
   btn.disabled = n<2;
-  if(n>=2){ btn.textContent='배합 계산 · 결과 추가'; }
-  else if(PAINTS.length===0){ btn.textContent='도료 DB 로딩 대기 중…'; }
-  else { btn.textContent=`${TYPE_LABELS[CUR_TYPE]||''} 도료가 2종 이상 필요`; }
+  if(n>=2){ btn.textContent='배합 계산'; }
+  else if(PAINTS.length===0){ btn.textContent='로딩…'; }
+  else { btn.textContent='도료 부족'; }
 }
 
 /* 색상 입력 동기화 */
@@ -350,13 +349,13 @@ $('targetHex').addEventListener('input',e=>{
 /* ---------- 계산 → 결과 카드 추가 ---------- */
 $('calcBtn').onclick=()=>{
   let hex=$('targetHex').value.trim(); if(!hex.startsWith('#')) hex='#'+hex;
-  if(!/^#[0-9a-fA-F]{6}$/.test(hex)){ alert('올바른 HEX 색상코드를 입력하세요. (예: #c7681f)'); return; }
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex)){ alert('HEX 오류'); return; }
   const pool=activePaints();   // ★ 선택된 용매 도료만
-  if(pool.length<2){ alert(`${TYPE_LABELS[CUR_TYPE]||''} 도료가 2종 이상 필요합니다.`); return; }
+  if(pool.length<2){ alert('도료 부족'); return; }
 
   const target=hexToRgb(hex);
   const best=findBestMix(target,pool);
-  if(!best){ alert('조합을 찾지 못했습니다.'); return; }
+  if(!best){ alert('조합 없음'); return; }
 
   // 결과 항목 조립 (실제 + 가상)
   const items=best.combo.map((idx,k)=>({paint:pool[idx],w:best.weights[k],virtual:false}));
@@ -378,13 +377,13 @@ $('calcBtn').onclick=()=>{
   renderSaved();
 };
 
-function qualityText(d){ return d<2?'거의 완벽':d<5?'매우 우수':d<10?'양호':'근사(보유 도료 한계)'; }
+function qualityText(d){ return d<2?'완벽':d<5?'우수':d<10?'양호':'근사'; }
 
 function renderSaved(){
   $('savedPanel').style.display = SAVED.length? 'block':'none';
   $('savedCount').textContent = SAVED.length? SAVED.length+'개':'';
   const box=$('results');
-  if(SAVED.length===0){ box.innerHTML='<div class="empty">아직 계산한 색이 없습니다.</div>'; return; }
+  if(SAVED.length===0){ box.innerHTML='<div class="empty">결과 없음</div>'; return; }
 
   box.innerHTML = SAVED.map(r=>{
     const bar=r.items.map(it=>`<span style="width:${(it.w*100).toFixed(1)}%;background:${rgbToHex(it.paint.rgb)}"></span>`).join('');
@@ -412,19 +411,19 @@ function renderSaved(){
         </div>
         <button class="rc-del" data-del="${r.id}">삭제</button>
       </div>
-      <div class="rc-meta"><b style="color:var(--blue)">${escapeHtml(r.typeLabel||'')}</b> · 색차 ΔE <b>${r.d.toFixed(2)}</b> · 재현도 <span class="q ${r.d>=10?'warn':''}">${qualityText(r.d)}</span></div>
+      <div class="rc-meta"><b style="color:var(--blue)">${escapeHtml(r.typeLabel||'')}</b> · ΔE <b>${r.d.toFixed(2)}</b> · <span class="q ${r.d>=10?'warn':''}">${qualityText(r.d)}</span></div>
       <div class="bar">${bar}</div>
       ${lines}
       <div class="mlrow">
         <div>
-          <label>총 제조량 (ml)</label>
+          <label>제조량 (ml)</label>
           <input type="number" min="0.1" step="0.1" value="${r.totalMl}" data-ml="${r.id}">
         </div>
       </div>
       ${unreachable
-        ? `<p class="hint bad">보유 도료만으로는 이 색을 ΔE 2 미만으로 재현하기 어렵습니다. 가상 보충색(15% 이내)을 더해도 한계가 있어, 표시된 가상색 hex에 가까운 도료를 추가로 구하시길 권장합니다.</p>`
-        : (hasVirtual ? `<p class="hint warn">가상 보충색이 ${(r.items.find(it=>it.virtual).w*100).toFixed(0)}% 포함됐습니다. 표시된 hex에 가까운 도료를 하나 더 구비하면 더 정확히 재현됩니다.</p>`
-        : `<p class="hint">반사율 기반 감산혼합 계산값입니다. 실제 안료 농도·광택에 따라 오차가 있으니 소량 시험 조색 후 미세 조정을 권장합니다.</p>`)}
+        ? `<p class="hint bad">재현 한계 · 가상색 도료 추가 권장</p>`
+        : (hasVirtual ? `<p class="hint warn">가상색 ${(r.items.find(it=>it.virtual).w*100).toFixed(0)}% 포함</p>`
+        : '')}
     </div>`;
   }).join('');
 
@@ -442,7 +441,7 @@ $('toggleAllBtn').onclick=()=>{
 /* ---------- PDF 저장 (체크된 색) ---------- */
 $('pdfBtn').onclick=async ()=>{
   const picked=SAVED.filter(r=>r.checked);
-  if(picked.length===0){ alert('저장할 색을 체크하세요.'); return; }
+  if(picked.length===0){ alert('색 선택'); return; }
   const { jsPDF }=window.jspdf;
   const doc=new jsPDF();
 
@@ -459,7 +458,7 @@ $('pdfBtn').onclick=async ()=>{
     }
   }catch(e){}
   if(!fontOk){
-    alert('한글 폰트(fonts/NotoSansKR-Regular.ttf)를 찾지 못해 PDF의 한글이 깨질 수 있습니다.\n저장소의 fonts 폴더에 폰트 파일을 올리면 한글이 정상 표시됩니다.\n\n이대로 저장을 진행합니다.');
+    alert('한글 폰트 없음 · PDF 영문 저장');
   }
   doc.setFont(font,'normal');
 
